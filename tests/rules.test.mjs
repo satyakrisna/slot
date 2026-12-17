@@ -25,3 +25,16 @@ test('festival scoring tiers and achievements are tied to real outcomes',async()
  assert.ok(!one.find(a=>a.id==='ultra').unlocked);
  assert.ok(!one.find(a=>a.id==='round').unlocked);
 });
+
+test('virtual stake returns principal separately; combo only affects the free base',async()=>{
+ const {settleWager,WAGER_OPTIONS,FINISH_GOAL,achievementProgress}=await import('../lib/rules.mjs');
+ assert.deepEqual(WAGER_OPTIONS,[0,100,1000,10000,100000,1000000,10000000]);
+ assert.equal(FINISH_GOAL,1_000_000_000);
+ assert.deepEqual(settleWager(1000,0),{wager:1000,wager_payout:0,wager_profit:0,wager_lost:1000,free_points:0,points:0});
+ assert.deepEqual(settleWager(1000,25,3),{wager:1000,wager_payout:1000,wager_profit:0,wager_lost:0,free_points:75,points:75});
+ assert.deepEqual(settleWager(1_000_000,1000,3),{wager:1_000_000,wager_payout:40_000_000,wager_profit:39_000_000,wager_lost:0,free_points:3000,points:39_003_000});
+ assert.throws(()=>settleWager(-100,25));
+ assert.throws(()=>settleWager(999,25));
+ assert.ok(achievementProgress({points:1_000_000_000,streak:3}).find(a=>a.id==='billion').unlocked);
+ assert.ok(achievementProgress({points:0,streak:3}).find(a=>a.id==='streak-3').unlocked);
+});

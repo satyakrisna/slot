@@ -32,7 +32,7 @@ export class RealmAudio {
     if (this.ctx && this.master && this.ambience) {
       const at = this.ctx.currentTime;
       this.master.gain.setTargetAtTime(enabled ? this.volume : 0, at, .025);
-      this.ambience.gain.setTargetAtTime(music && enabled ? .13 : 0, at, .04);
+      this.ambience.gain.setTargetAtTime(music && enabled ? .18 : 0, at, .04);
     }
     if (!enabled) { this.cancelVoices();this.stopSpin(); for (const source of this.nodes) { try { source.stop(); } catch {} } }
     if (!enabled || !music) this.stopAmbience();
@@ -56,7 +56,7 @@ export class RealmAudio {
         this.master.gain.value = this.volume;
         this.effects.gain.value = .67;
         this.voiceBus.gain.value = .76;
-        this.ambience.gain.value = this.music ? .13 : 0;
+        this.ambience.gain.value = this.music ? .18 : 0;
         this.effects.connect(this.master);
         this.voiceBus.connect(this.master);
         this.ambience.connect(this.master);
@@ -207,17 +207,32 @@ export class RealmAudio {
   }
   private ambientPhrase(){
     if(this.paused||!this.enabled||!this.music||this.ctx?.state!=='running'||document.hidden)return;
-    // Gentle original twilight-festival pentatonic plucks and a soft warm drone.
-    // Spacious 4.4-second phrases leave room for a lively win without constant noise.
-    const phrases=[[261.63,329.63,392,440,523.25],[220,261.63,329.63,392,440],[196,261.63,329.63,392,523.25],[220,293.66,392,440,587.33]];
-    const chord=phrases[this.ambientIndex++%phrases.length];
-    [0,2,1,3,2].forEach((n,i)=>{this.note(chord[n]*1.0,.42,.075,i*.73,'sine',true);this.note(chord[n]*2,.24,.022,i*.73+.035,'triangle',true)});
-    this.note(chord[0]/2,2.3,.04,0,'sine',true);this.note(chord[2]/2,2.6,.025,.8,'sine',true);
+    // "Nyros at Dusk": a memorable, original six-note pentatonic signature.
+    // G-A-C--A-G-E; a short answer resolves over a held bass. Every four
+    // phrases the harmony changes, but the hummable hook stays recognizable.
+    const harmony=[[130.81,196,261.63],[110,164.81,220],[98,146.83,196],[130.81,196,261.63]];
+    const section=this.ambientIndex++%harmony.length;
+    const melody=[392,440,523.25,440,392,section===3?261.63:329.63];
+    const at=[0,.48,.96,1.75,2.23,2.71];
+    const mallet=(f:number,t:number,length=.40,level=.16)=>{
+      this.note(f,length,level,t,'sine',true);
+      this.note(f*2,.17,level*.20,t+.008,'triangle',true);
+      this.note(f*3.01,.12,level*.07,t+.015,'sine',true);
+      this.note(f,.48,level*.12,t+.19,'sine',true);
+    };
+    melody.forEach((f,i)=>mallet(f,at[i],i===2?.7:i===5?1.03:.39));
+    mallet(section===3?329.63:293.66,4.08,.37,.072);
+    mallet(section===3?261.63:392,4.60,.74,.08);
+    const chord=harmony[section];
+    this.note(chord[0],2.85,.083,0,'sine',true);
+    this.note(chord[1],2.7,.042,.9,'sine',true);
+    this.note(chord[2],2.3,.027,2.72,'sine',true);
+    this.note(chord[0],1.05,.035,4.25,'sine',true);
   }
   private startAmbience() {
     if (this.paused || !this.enabled || !this.music || this.ambientTimer !== null || this.ctx?.state !== 'running' || document.hidden) return;
     this.ambientPhrase();
-    this.ambientTimer = setInterval(() => this.ambientPhrase(), 4400);
+    this.ambientTimer = setInterval(() => this.ambientPhrase(), 5660);
   }
   private stopAmbience() {
     if (this.ambientTimer !== null) clearInterval(this.ambientTimer);

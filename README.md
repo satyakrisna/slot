@@ -23,3 +23,8 @@ Unit tests cover all center outcomes, scoring, audio and photo validation. Datab
 
 ### Festival sound & ceremony art (v0.3.1)
 Original ElevenLabs recordings for four strike tiers, two combo tiers, and four achievement cues are bundled in /public/audio. Audio is played with Web Audio through the existing volume limiter; missing cues use optional device speech. There are no live ElevenLabs calls or keys. The audio manifest identifies source generations. Ambient music is an original sparse, gentle pentatonic phrase. Settings offers a celebration preview that awards no points and consumes no spins. God STY holds a blank original banner with dynamic live text.
+
+## Journey to a billion (v0.4)
+Virtual stakes are optional and always default to zero. Wager options: 100, 1,000, 10,000, 100,000, 1M, and 10M virtual points, subject to available wallet balance. A no-match loses the stake, a pair returns it, and triples return the stated multiple (4/6/12/20/30/40×) of the stake. The free base score, including combo, is separate. Rank never includes returned wager principal or daily gifts; strictly virtual, no monetary value. Exact gross stake expected return: 202/216 = 93.52% before the free base score. Lucky charms apply only to free spins. One daily gift of 1,000 virtual points is available while the wallet is below 1,000. One billion lifetime points completes the journey and unlocks the final cosmetics. New profile avatars and backgrounds are earned through wins, achievements, and milestones.
+
+The original ambient theme "Nyros at Dusk" uses the repeating six-note G–A–C–A–G–E motif with soft mallet harmonics and warm bass. It does not reuse another song or require generated music credits.

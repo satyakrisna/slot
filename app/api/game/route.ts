@@ -2,7 +2,7 @@ import {neon} from '@neondatabase/serverless';
 import {randomBytes,createHash,randomInt} from 'node:crypto';
 import {NextRequest,NextResponse} from 'next/server';
 import {authConfigured,getAuth} from '@/lib/auth';
-import {SYMBOLS,achievementProgress} from '@/lib/rules.mjs';
+import {SYMBOLS,achievementProgress,WAGER_OPTIONS,FINISH_GOAL,DAILY_POINTS} from '@/lib/rules.mjs';
 import {validateProfilePhoto} from '@/lib/profile-photo.mjs';
 export const runtime='nodejs';
 const COOKIE='fortune_guest';
@@ -29,20 +29,23 @@ async function identity(req:NextRequest,sql:ReturnType<typeof database>){
  const [p]=await sql`INSERT INTO fortune_players(guest_hash,guest_expires) VALUES(${hash(token)},now()+interval '30 days') RETURNING *`;
  return {p,token,registered:false,clear:false};
 }
-async function latest(sql:ReturnType<typeof database>,player:string){
+async function latest(sql:ReturnType<typeof database>,player:string):Promise<Row|undefined>{
  const [r]=await sql`SELECT id,turns,score,completed_at,room_id,bonus_turns FROM fortune_rounds WHERE player_id=${player} ORDER BY (completed_at IS NULL) DESC,created_at DESC LIMIT 1`;
- return r;
+ return r?{...r,score:numeric(r.score)}:r;
 }
 async function createRound(sql:ReturnType<typeof database>,p:Row){
  await sql`INSERT INTO fortune_rounds(player_id,room_id) VALUES(${p.id},${p.room_id}) ON CONFLICT(player_id) WHERE completed_at IS NULL DO NOTHING`;
  return latest(sql,p.id);
 }
-function normalizeSpin(s:Row|null|undefined){return s?{...s,base_points:s.base_points??s.points,combo_streak:s.combo_streak??0,combo_multiplier:s.combo_multiplier??1,spin_reward:s.spin_reward??0,achievement_reward:s.achievement_reward??0,unlocked_achievements:s.unlocked_achievements??[],charm_used:!!s.charm_used,charm_rerolled:!!s.charm_rerolled}:null;}
+// PostgreSQL bigint values are exact server-side; keep response values numeric for the
+// client throughout the safe-integer range. Actual ranking is ordered in Postgres.
+function numeric(value:unknown){return Math.min(Number.MAX_SAFE_INTEGER,Math.max(0,Number(value)||0));}
+function normalizeSpin(s:Row|null|undefined){return s?{...s,points:numeric(s.points),base_points:numeric(s.base_points??s.points),combo_streak:s.combo_streak??0,combo_multiplier:s.combo_multiplier??1,spin_reward:s.spin_reward??0,achievement_reward:s.achievement_reward??0,unlocked_achievements:s.unlocked_achievements??[],charm_used:!!s.charm_used,charm_rerolled:!!s.charm_rerolled,wager:numeric(s.wager),wager_payout:numeric(s.wager_payout),wager_profit:numeric(s.wager_profit),wager_lost:numeric(s.wager_lost),free_points:numeric(s.free_points??s.points)}:null;}
 async function getProfile(sql:ReturnType<typeof database>,playerId:string,own=false){
  const [row]=await sql`SELECT fortune_profile_snapshot(${playerId}::uuid,${own}) AS profile`;
  if(!row?.profile)return null;
  const {stats,unlocks,...fields}=row.profile;
- return {...fields,achievements:achievementProgress(stats).map(a=>{
+ return {...fields,points:numeric(fields.points),best:numeric(fields.best),achievements:achievementProgress(stats).map(a=>{
   const unlockedAt=unlocks[a.id]??null;
   return {...a,unlocked:unlockedAt!==null,unlockedAt};
  })};
@@ -50,9 +53,9 @@ async function getProfile(sql:ReturnType<typeof database>,playerId:string,own=fa
 function validProfile(body:Row){
  return typeof body.name==='string'&&body.name.length<=24&&body.name.trim().length>0
   &&typeof body.publicName==='boolean'&&typeof body.publicPhoto==='boolean'
-  &&['nyros','god-sty','moon','feather','orb','relic','crystal','seal','photo'].includes(body.avatar)
-  &&['classic','ember','gold','thunder','celestial'].includes(body.frame)
-  &&['festival','twilight','royal','storm','celestial'].includes(body.background)
+  &&['nyros','god-sty','moon','feather','orb','relic','crystal','seal','photo','lantern','storm','sultan','billionaire'].includes(body.avatar)
+  &&['classic','ember','gold','thunder','celestial','mythic','legend','billionaire'].includes(body.frame)
+  &&['festival','twilight','royal','storm','celestial','mythic','legend','billionaire'].includes(body.background)
   &&(body.photo===null||validateProfilePhoto(body.photo))
   &&(body.photo!==null||(!body.publicPhoto&&body.avatar!=='photo'))
   &&Array.isArray(body.featured)&&body.featured.length<=3&&body.featured.every((id:unknown)=>typeof id==='string'&&id.length<=32)
@@ -60,7 +63,7 @@ function validProfile(body:Row){
 }
 async function state(sql:ReturnType<typeof database>,p:Row,registered:boolean){
  let round=await latest(sql,p.id);if(!round)round=await createRound(sql,p);
- const [rawLast]=round?await sql`SELECT grid,points,match,turn,bonus_awarded,base_points,combo_streak,combo_multiplier,spin_reward,achievement_reward,unlocked_achievements,charm_used,charm_rerolled FROM fortune_spins WHERE round_id=${round.id} ORDER BY turn DESC LIMIT 1`:[];
+ const [rawLast]=round?await sql`SELECT grid,points,match,turn,bonus_awarded,base_points,combo_streak,combo_multiplier,spin_reward,achievement_reward,unlocked_achievements,charm_used,charm_rerolled,wager,wager_payout,wager_profit,wager_lost,free_points FROM fortune_spins WHERE round_id=${round.id} ORDER BY turn DESC LIMIT 1`:[];
  const profile=await getProfile(sql,p.id,true);
  if(!profile)throw new Error('Own profile unavailable');
  const summary=profile;
@@ -70,8 +73,13 @@ async function state(sql:ReturnType<typeof database>,p:Row,registered:boolean){
  const nextRefillAt=prefs.spin_balance<12&&prefs.spin_refill_anchor?new Date(new Date(prefs.spin_refill_anchor).getTime()+180_000).toISOString():null;
  const refillDate=prefs.free_refill_claimed_at?new Date(prefs.free_refill_claimed_at).getTime()+86_400_000:0;
  const freeRefillAt=refillDate>serverNow?new Date(refillDate).toISOString():null;
- const leaderboard=await sql`WITH totals AS (SELECT p.id,CASE WHEN p.public_name THEN p.name ELSE 'Festival player '||upper(substr(p.id::text,1,6)) END AS name,CASE WHEN p.profile_avatar='photo' AND NOT p.public_photo THEN 'nyros' ELSE p.profile_avatar END AS avatar,p.profile_frame AS frame,p.profile_background AS background,(SELECT COUNT(*)::integer FROM fortune_achievement_grants g WHERE g.player_id=p.id) AS achievement_count,COALESCE(SUM(r.score),0)::integer AS score,COALESCE(MAX(r.score) FILTER(WHERE r.completed_at IS NOT NULL AND r.turns=10+r.bonus_turns),0)::integer AS best FROM fortune_players p JOIN fortune_rounds r ON r.player_id=p.id WHERE p.auth_subject IS NOT NULL OR p.guest_expires>now() GROUP BY p.id HAVING SUM(r.score)>0), ranked AS (SELECT *,DENSE_RANK() OVER (ORDER BY score DESC)::integer AS rank FROM totals) SELECT * FROM ranked WHERE rank<=40 OR id=${p.id} ORDER BY rank,id LIMIT 100`;
- return {player:{name:p.name,registered,points:summary.points,best:summary.best,rounds:summary.rounds,publicName:!!prefs.public_name},round,last:normalizeSpin(rawLast),artifacts:artifacts.map(x=>x.symbol),profile,achievements:profile.achievements,leaderboard:leaderboard.map(x=>({id:x.id,name:x.name,score:x.score,best:x.best,rank:x.rank,isMe:x.id===p.id,avatar:x.avatar,frame:x.frame,background:x.background,achievementCount:x.achievement_count})),bank:{balance:prefs.spin_balance,capacity:12,rewardCap:24,refillIntervalMs:180_000,nextRefillAt,freeRefillAvailable:prefs.spin_balance===0&&freeRefillAt===null,freeRefillAt,freeRefillAmount:12},combo:{streak:prefs.combo_streak,multiplier:Math.max(1,Math.min(3,prefs.combo_streak))},wallet:{earnedPoints:summary.points,availablePoints:Math.max(0,summary.points-prefs.spent_points),spentPoints:prefs.spent_points},shop:{spinPack:{cost:100,amount:3},luckyCharm:{cost:150,active:!!prefs.lucky_charm}},nextSpinAt:null,serverNow,authAvailable:authConfigured()};
+ const earnedPoints=summary.points, spentPoints=numeric(prefs.spent_points), dailyPointsGranted=numeric(prefs.daily_points_granted);
+ const availablePoints=numeric(earnedPoints+dailyPointsGranted-spentPoints);
+ const grantDate=prefs.daily_points_claimed_at?new Date(prefs.daily_points_claimed_at).getTime()+86_400_000:0;
+ const dailyGrantAt=grantDate>serverNow?new Date(grantDate).toISOString():null;
+ const goal={points:FINISH_GOAL,completed:earnedPoints>=FINISH_GOAL,completedAt:profile.achievements.find((a:Row)=>a.id==='billion')?.unlockedAt??null};
+ const leaderboard=await sql`WITH totals AS (SELECT p.id,CASE WHEN p.public_name THEN p.name ELSE 'Festival player '||upper(substr(p.id::text,1,6)) END AS name,CASE WHEN p.profile_avatar='photo' AND NOT p.public_photo THEN 'nyros' ELSE p.profile_avatar END AS avatar,p.profile_frame AS frame,p.profile_background AS background,(SELECT COUNT(*)::integer FROM fortune_achievement_grants g WHERE g.player_id=p.id) AS achievement_count,COALESCE(SUM(r.score),0)::bigint AS score,COALESCE(MAX(r.score) FILTER(WHERE r.completed_at IS NOT NULL AND r.turns=10+r.bonus_turns),0)::bigint AS best FROM fortune_players p JOIN fortune_rounds r ON r.player_id=p.id WHERE p.auth_subject IS NOT NULL OR p.guest_expires>now() GROUP BY p.id HAVING SUM(r.score)>0), ranked AS (SELECT *,DENSE_RANK() OVER (ORDER BY score DESC)::integer AS rank FROM totals) SELECT * FROM ranked WHERE rank<=40 OR id=${p.id} ORDER BY rank,id LIMIT 100`;
+ return {player:{name:p.name,registered,points:summary.points,best:summary.best,rounds:summary.rounds,publicName:!!prefs.public_name},round,last:normalizeSpin(rawLast),artifacts:artifacts.map(x=>x.symbol),profile,achievements:profile.achievements,leaderboard:leaderboard.map(x=>({id:x.id,name:x.name,score:numeric(x.score),best:numeric(x.best),rank:x.rank,isMe:x.id===p.id,avatar:x.avatar,frame:x.frame,background:x.background,achievementCount:x.achievement_count})),bank:{balance:prefs.spin_balance,capacity:12,rewardCap:24,refillIntervalMs:180_000,nextRefillAt,freeRefillAvailable:prefs.spin_balance===0&&freeRefillAt===null,freeRefillAt,freeRefillAmount:12},combo:{streak:prefs.combo_streak,multiplier:Math.max(1,Math.min(3,prefs.combo_streak))},goal,wallet:{earnedPoints,availablePoints,spentPoints,dailyPointsGranted,dailyGrantAvailable:availablePoints<DAILY_POINTS&&dailyGrantAt===null,dailyGrantAt,dailyGrantAmount:DAILY_POINTS,dailyGrantThreshold:DAILY_POINTS,wagerOptions:WAGER_OPTIONS},shop:{spinPack:{cost:100,amount:3},luckyCharm:{cost:150,active:!!prefs.lucky_charm}},nextSpinAt:null,serverNow,authAvailable:authConfigured()};
 }
 export async function POST(req:NextRequest){
  try{
@@ -93,11 +101,16 @@ export async function POST(req:NextRequest){
   const action=body.action;let reveal=null;
   if(action==='spin'){
    if(!idRegex.test(String(body.requestId)))return NextResponse.json({error:'Invalid spin request'},{status:400});
+   const wager=body.wager??0;
+   if(typeof wager!=='number'||!WAGER_OPTIONS.includes(wager))return NextResponse.json({error:'Invalid virtual-point wager'},{status:400});
    // Each grid is independently server-generated, including the potential charm reroll.
    const grid=Array.from({length:9},()=>SYMBOLS[randomInt(SYMBOLS.length)].id);
    const retry=Array.from({length:9},()=>SYMBOLS[randomInt(SYMBOLS.length)].id);
-   try{[reveal]=await sql`SELECT * FROM fortune_spin_v3(${p.id}::uuid,${body.requestId}::uuid,${grid}::text[],${retry}::text[])`;}
-   catch(e){const msg=e instanceof Error?e.message:'';if(msg.includes('No spins available'))return NextResponse.json({error:'No spins available. Wait for a free refill.'},{status:409});if(msg.includes('Round complete'))return NextResponse.json({error:'Round has changed. Refresh to resume.'},{status:409});throw e;}
+   try{[reveal]=await sql`SELECT * FROM fortune_spin_v4(${p.id}::uuid,${body.requestId}::uuid,${grid}::text[],${retry}::text[],${wager}::bigint)`;}
+   catch(e){const msg=e instanceof Error?e.message:'';if(msg.includes('No spins available'))return NextResponse.json({error:'No spins available. Wait for a free refill.'},{status:409});if(msg.includes('Not enough festival points'))return NextResponse.json({error:'Not enough virtual points for this wager. Free spins are still available.'},{status:409});if(msg.includes('Spin request already used'))return NextResponse.json({error:'Spin request already used.'},{status:409});if(msg.includes('Round complete'))return NextResponse.json({error:'Round has changed. Refresh to resume.'},{status:409});throw e;}
+  }else if(action==='claimDailyPoints'){
+   try{[p]=await sql`SELECT * FROM fortune_claim_daily_points(${p.id}::uuid)`;}
+   catch(e){const msg=e instanceof Error?e.message:'';for(const known of ['Daily points available when wallet below 1000','Daily points already claimed'])if(msg.includes(known))return NextResponse.json({error:known+'.'},{status:409});throw e;}
   }else if(action==='claimFreeRefill'){
    try{[p]=await sql`SELECT * FROM fortune_claim_free_refill(${p.id}::uuid)`;}
    catch(e){const msg=e instanceof Error?e.message:'';if(msg.includes('Free refill is only available when empty'))return NextResponse.json({error:'The free daily refill is only available when your spin bank is empty.'},{status:409});if(msg.includes('Free refill already claimed'))return NextResponse.json({error:'Your free daily refill has already been claimed.'},{status:409});throw e;}
