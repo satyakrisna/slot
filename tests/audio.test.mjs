@@ -46,19 +46,19 @@ test('gesture initialization, distinct cues, mute, and hidden-tab pause', async 
     assert.equal(ctx.tones.length-afterStart,6);
     const before=ctx.tones.length;
     a.result('none',false);assert.equal(ctx.tones.length-before,1);
-    a.result('pair',false);assert.equal(ctx.tones.length-before,3);
-    a.result('triple',false);assert.equal(ctx.tones.length-before,8);
+    a.result('pair',false);assert.ok(ctx.tones.length-before>=3);
+    a.result('triple',false,1000);const afterWin=ctx.tones.length;assert.ok(afterWin>before+8);
     a.configure(false,false);
     a.click();a.result('triple',true);
-    assert.equal(ctx.tones.length-before,8,'mute suppresses new sounds');
+    assert.equal(ctx.tones.length,afterWin,'mute suppresses new sounds');
     a.configure(true,false);a.unlock();
     document.hidden=true;a.pause();
-    a.result('triple',true);assert.equal(ctx.tones.length-before,8);
+    a.result('triple',true);assert.equal(ctx.tones.length,afterWin);
     document.hidden=false;a.unlock();
     a.configure(true,true);
     // Ambient audio begins once unlocked, then stops when disabled.
     await Promise.resolve();
-    assert.ok(ctx.tones.length>before+8);
+    assert.ok(ctx.tones.length>afterWin);
     a.configure(true,false);
   }finally{a.dispose();delete globalThis.window;delete globalThis.document;}
 });

@@ -16,3 +16,6 @@ The game engine calculates and stores each spin atomically using a server-genera
 The center-line probabilities are 120/216 no match, 90/216 exactly two, 6/216 triple. Exact pair = 25 points. Triple rewards as indicated by the Rules panel.
 
 All app-specific credentials live in Vercel environment variables. Use the provided .env.example for key names only.
+
+### Festival upgrade (v0.2)
+Apply `db/003_festival.sql` after the first two migrations. The free arcade uses a five-second server-enforced cooldown, ten base turns and at most two bonus turns earned by triple matches. Global rankings expose only anonymous aliases unless a player opts into sharing their in-game display name. Achievements derive from persisted spins and rounds. Original synthesized effects, optional device-voice announcer, and procedural canvas fireworks require no external sound downloads.
