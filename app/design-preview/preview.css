@@ -215,3 +215,6 @@
 .dp-cosmetics .shaped-avatar{width:65px;height:65px}
 .dp-still .dp-device:after{animation:none!important}
 @media(max-width:360px){.dp-podium-player .shaped-avatar{width:72px;height:72px}.dp-podium-player.dp-place-1 .shaped-avatar{width:88px;height:88px}}
+.dp-patron img{object-position:center top}
+.dp-blessing .dp-medal{width:50px;height:50px}
+.dp-shop-row .dp-medal{width:43px;height:43px}

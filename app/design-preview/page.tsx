@@ -23,17 +23,18 @@ const avatars=['nyros','lantern','storm','sultan','moon','feather','orb','relic'
 const capitalize=(s:string)=>s[0].toUpperCase()+s.slice(1);
 function Medal({index}:{index:number}){return <span className="dp-medal" aria-hidden="true" style={{backgroundPosition:(index%4)*100/3+'% '+Math.floor(index/4)*50+'%'}}/>}
 export default function DesignPreview(){
- const [screen,setScreen]=useState<Screen>('home'),[awardTab,setAwardTab]=useState<'medals'|'collection'>('medals'),[selected,setSelected]=useState(0);
+ const [screen,setScreen]=useState<Screen>('home'),[shopBack,setShopBack]=useState<Screen>('home'),[awardTab,setAwardTab]=useState<'medals'|'collection'>('medals'),[selected,setSelected]=useState(0);
  const [player,setPlayer]=useState(3),[avatar,setAvatar]=useState('nyros'),[frame,setFrame]=useState('classic'),[background,setBackground]=useState('festival');
  const [customTab,setCustomTab]=useState<'avatar'|'frame'|'background'>('frame');
  const [sound,setSound]=useState(true),[music,setMusic]=useState(true),[announcer,setAnnouncer]=useState(true),[motion,setMotion]=useState(true),[volume,setVolume]=useState(80);
  const [choice,setChoice]=useState<'spins'|'points'>('spins'),[blessing,setBlessing]=useState(false),[notice,setNotice]=useState(''),[win,setWin]=useState(false),[celebration,setCelebration]=useState(''),[photo,setPhoto]=useState<string|null>(null);
  const file=useRef<HTMLInputElement>(null),camera=useRef<HTMLInputElement>(null),scroll=useRef<HTMLDivElement>(null),audio=useRef<HTMLAudioElement|null>(null);
  useEffect(()=>{scroll.current?.scrollTo(0,0)},[screen,awardTab,customTab]);
+ useEffect(()=>{for(const file of ['courtyard','frames','medals','win','patron']){const image=new Image();image.src='/design-preview/'+file+'.webp'}},[]);
  useEffect(()=>{if(!notice)return;const t=setTimeout(()=>setNotice(''),2200);return()=>clearTimeout(t)},[notice]);
  useEffect(()=>{if(!win)return;const t=setTimeout(()=>{setWin(false);setCelebration('')},4200);return()=>clearTimeout(t)},[win,celebration]);
- const go=(s:Screen)=>{setScreen(s);setNotice('');if(s==='profile')setPlayer(3)};
- const back=()=>{setNotice('');setScreen(screen==='customize'?'profile':screen==='profile'&&player!==3?'rank':screen==='rules'||screen==='install'?'settings':'home')};
+ const go=(s:Screen)=>{if(s==='shop'&&screen!=='shop')setShopBack(screen);setScreen(s);setNotice('');if(s==='profile')setPlayer(3)};
+ const back=()=>{setNotice('');setScreen(screen==='shop'?shopBack:screen==='customize'?'profile':screen==='profile'&&player!==3?'rank':screen==='rules'||screen==='install'?'settings':'home')};
  const play=(type:string)=>{setWin(true);setCelebration(type);setScreen('home');if(sound&&announcer){try{audio.current?.pause();audio.current=new Audio('/audio/'+type+'.mp3');audio.current.volume=volume/100;void audio.current.play().catch(()=>{})}catch{}}};
  const selectPhoto=(f?:File)=>{if(!f)return;const r=new FileReader();r.onload=()=>{setPhoto(String(r.result));setAvatar('photo')};r.readAsDataURL(f)};
  const portrait=ranked[player],award=sampleAwards[selected];
@@ -89,10 +90,10 @@ export default function DesignPreview(){
   {screen==='shop'?<>
    <div className="dp-patron"><img src="/design-preview/patron.webp" alt="God STY concept"/><h2>{blessing?'Bagus, mohonlah padaku, rakyat jelata!':'Hey, antek-antek asing!'}</h2></div>
    <div className="dp-section-title"><h2>Daily Blessing</h2><small>{blessing?'Claimed':'Ready'}</small></div>
-   <div className="dp-blessing"><button className={choice==='spins'?'dp-selected':''} onClick={()=>setChoice('spins')}><Symbol id="relic"/><strong>+12</strong><small>Spins</small></button><button className={choice==='points'?'dp-selected':''} onClick={()=>setChoice('points')}><Symbol id="seal"/><strong>+1,000</strong><small>Points</small></button></div>
+   <div className="dp-blessing"><button className={choice==='spins'?'dp-selected':''} onClick={()=>setChoice('spins')}><Medal index={5}/><strong>+12</strong><small>Spins</small></button><button className={choice==='points'?'dp-selected':''} onClick={()=>setChoice('points')}><Symbol id="seal"/><strong>+1,000</strong><small>Points</small></button></div>
    <button className="dp-primary" disabled={blessing} onClick={()=>{setBlessing(true);setNotice('Blessing claimed in preview')}}>{blessing?'Sudah diberkati':'Mohon kepada Dewa'}</button>
    <div className="dp-section-title"><h2>Shop</h2><small>1,250 points</small></div>
-   {[{id:'relic',name:'Spin Pack',cost:'300',desc:'+3 spins'},{id:'orb',name:'Lucky Charm',cost:'500',desc:'Reroll one free-spin miss'}].map(x=><div className="dp-shop-row" key={x.name}><Symbol id={x.id as SymbolId}/><div><strong>{x.name}</strong><small>{x.desc}</small></div><button onClick={()=>setNotice('Purchase preview · no points spent')}>{x.cost}</button></div>)}
+   {[{id:'relic',name:'Spin Pack',cost:'300',desc:'+3 spins'},{id:'orb',name:'Lucky Charm',cost:'500',desc:'Reroll one free-spin miss'}].map(x=><div className="dp-shop-row" key={x.name}>{x.id==='relic'?<Medal index={5}/>:<Symbol id={x.id as SymbolId}/>}<div><strong>{x.name}</strong><small>{x.desc}</small></div><button onClick={()=>setNotice('Purchase preview · no points spent')}>{x.cost}</button></div>)}
   </>:null}
   {screen==='install'?<div className="dp-guide"><img src="/icons/nyros-192.png" alt="Nyros app"/><h2>Take Nyros with you</h2><h3>iPhone / iPad</h3><ol><li>Open Fortune Realm in Safari.</li><li>Tap Share.</li><li>Choose Add to Home Screen.</li></ol><h3>Android</h3><ol><li>Open Fortune Realm in Chrome.</li><li>Tap the menu.</li><li>Choose Install app or Add to Home Screen.</li></ol></div>:null}
   {screen==='rules'?<div className="dp-guide"><h2>Match the center row</h2>{([['moon','moon','orb'],['orb','orb','orb'],['seal','seal','seal']] as SymbolId[][]).map((row,i)=><div className="dp-rule" key={i}><div>{row.map((id,j)=><Symbol id={id} key={j}/>)}</div><strong>{['Pair +25','Triple +100–750','Rampage +1,000'][i]}</strong></div>)}<h3>Spins</h3><p>12 free spins, refilling one every 3 minutes. Bonuses can raise your balance to 24.</p><h3>Odds &amp; stakes</h3><p>Free spins do not risk points. A stake is optional. Pairs return the stake, triples pay the listed multiplier, and misses lose the stake.</p><p>No match 55.56% · Pair 41.67% · Triple 2.78%.</p></div>:null}
