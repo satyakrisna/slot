@@ -72,14 +72,16 @@ async function state(sql:ReturnType<typeof database>,p:Row,registered:boolean){
  const serverNow=Date.now();
  const nextRefillAt=prefs.spin_balance<12&&prefs.spin_refill_anchor?new Date(new Date(prefs.spin_refill_anchor).getTime()+180_000).toISOString():null;
  const refillDate=prefs.free_refill_claimed_at?new Date(prefs.free_refill_claimed_at).getTime()+86_400_000:0;
- const freeRefillAt=refillDate>serverNow?new Date(refillDate).toISOString():null;
+ 
  const earnedPoints=summary.points, spentPoints=numeric(prefs.spent_points), dailyPointsGranted=numeric(prefs.daily_points_granted);
  const availablePoints=numeric(earnedPoints+dailyPointsGranted-spentPoints);
  const grantDate=prefs.daily_points_claimed_at?new Date(prefs.daily_points_claimed_at).getTime()+86_400_000:0;
- const dailyGrantAt=grantDate>serverNow?new Date(grantDate).toISOString():null;
+ const nextBlessingDate=Math.max(refillDate,grantDate);
+ const blessingAt=nextBlessingDate>serverNow?new Date(nextBlessingDate).toISOString():null;
+ const freeRefillAt=blessingAt,dailyGrantAt=blessingAt;
  const goal={points:FINISH_GOAL,completed:earnedPoints>=FINISH_GOAL,completedAt:profile.achievements.find((a:Row)=>a.id==='billion')?.unlockedAt??null};
  const leaderboard=await sql`WITH totals AS (SELECT p.id,CASE WHEN p.public_name THEN p.name ELSE 'Festival player '||upper(substr(p.id::text,1,6)) END AS name,CASE WHEN p.profile_avatar='photo' AND NOT p.public_photo THEN 'nyros' ELSE p.profile_avatar END AS avatar,p.profile_frame AS frame,p.profile_background AS background,(SELECT COUNT(*)::integer FROM fortune_achievement_grants g WHERE g.player_id=p.id) AS achievement_count,COALESCE(SUM(r.score),0)::bigint AS score,COALESCE(MAX(r.score) FILTER(WHERE r.completed_at IS NOT NULL AND r.turns=10+r.bonus_turns),0)::bigint AS best FROM fortune_players p JOIN fortune_rounds r ON r.player_id=p.id WHERE p.auth_subject IS NOT NULL OR p.guest_expires>now() GROUP BY p.id HAVING SUM(r.score)>0), ranked AS (SELECT *,DENSE_RANK() OVER (ORDER BY score DESC)::integer AS rank FROM totals) SELECT * FROM ranked WHERE rank<=40 OR id=${p.id} ORDER BY rank,id LIMIT 100`;
- return {player:{name:p.name,registered,points:summary.points,best:summary.best,rounds:summary.rounds,publicName:!!prefs.public_name},round,last:normalizeSpin(rawLast),artifacts:artifacts.map(x=>x.symbol),profile,achievements:profile.achievements,leaderboard:leaderboard.map(x=>({id:x.id,name:x.name,score:numeric(x.score),best:numeric(x.best),rank:x.rank,isMe:x.id===p.id,avatar:x.avatar,frame:x.frame,background:x.background,achievementCount:x.achievement_count})),bank:{balance:prefs.spin_balance,capacity:12,rewardCap:24,refillIntervalMs:180_000,nextRefillAt,freeRefillAvailable:prefs.spin_balance===0&&freeRefillAt===null,freeRefillAt,freeRefillAmount:12},combo:{streak:prefs.combo_streak,multiplier:Math.max(1,Math.min(3,prefs.combo_streak))},goal,wallet:{earnedPoints,availablePoints,spentPoints,dailyPointsGranted,dailyGrantAvailable:availablePoints<DAILY_POINTS&&dailyGrantAt===null,dailyGrantAt,dailyGrantAmount:DAILY_POINTS,dailyGrantThreshold:DAILY_POINTS,wagerOptions:WAGER_OPTIONS},shop:{spinPack:{cost:100,amount:3},luckyCharm:{cost:150,active:!!prefs.lucky_charm}},nextSpinAt:null,serverNow,authAvailable:authConfigured()};
+ return {player:{name:p.name,registered,points:summary.points,best:summary.best,rounds:summary.rounds,publicName:!!prefs.public_name},round,last:normalizeSpin(rawLast),artifacts:artifacts.map(x=>x.symbol),profile,achievements:profile.achievements,leaderboard:leaderboard.map(x=>({id:x.id,name:x.name,score:numeric(x.score),best:numeric(x.best),rank:x.rank,isMe:x.id===p.id,avatar:x.avatar,frame:x.frame,background:x.background,achievementCount:x.achievement_count})),bank:{balance:prefs.spin_balance,capacity:12,rewardCap:24,refillIntervalMs:180_000,nextRefillAt,freeRefillAvailable:prefs.spin_balance<=12&&freeRefillAt===null,freeRefillAt,freeRefillAmount:12},blessing:{availableAt:blessingAt,spinAmount:12,pointAmount:DAILY_POINTS},combo:{streak:prefs.combo_streak,multiplier:Math.max(1,Math.min(3,prefs.combo_streak))},goal,wallet:{earnedPoints,availablePoints,spentPoints,dailyPointsGranted,dailyGrantAvailable:dailyGrantAt===null,dailyGrantAt,dailyGrantAmount:DAILY_POINTS,dailyGrantThreshold:DAILY_POINTS,wagerOptions:WAGER_OPTIONS},shop:{spinPack:{cost:100,amount:3},luckyCharm:{cost:150,active:!!prefs.lucky_charm}},nextSpinAt:null,serverNow,authAvailable:authConfigured()};
 }
 export async function POST(req:NextRequest){
  try{
@@ -102,18 +104,17 @@ export async function POST(req:NextRequest){
   if(action==='spin'){
    if(!idRegex.test(String(body.requestId)))return NextResponse.json({error:'Invalid spin request'},{status:400});
    const wager=body.wager??0;
-   if(typeof wager!=='number'||!WAGER_OPTIONS.includes(wager))return NextResponse.json({error:'Invalid virtual-point wager'},{status:400});
+   if(typeof wager!=='number'||!WAGER_OPTIONS.includes(wager))return NextResponse.json({error:'Invalid stake'},{status:400});
    // Each grid is independently server-generated, including the potential charm reroll.
    const grid=Array.from({length:9},()=>SYMBOLS[randomInt(SYMBOLS.length)].id);
    const retry=Array.from({length:9},()=>SYMBOLS[randomInt(SYMBOLS.length)].id);
    try{[reveal]=await sql`SELECT * FROM fortune_spin_v4(${p.id}::uuid,${body.requestId}::uuid,${grid}::text[],${retry}::text[],${wager}::bigint)`;}
-   catch(e){const msg=e instanceof Error?e.message:'';if(msg.includes('No spins available'))return NextResponse.json({error:'No spins available. Wait for a free refill.'},{status:409});if(msg.includes('Not enough festival points'))return NextResponse.json({error:'Not enough virtual points for this wager. Free spins are still available.'},{status:409});if(msg.includes('Spin request already used'))return NextResponse.json({error:'Spin request already used.'},{status:409});if(msg.includes('Round complete'))return NextResponse.json({error:'Round has changed. Refresh to resume.'},{status:409});throw e;}
-  }else if(action==='claimDailyPoints'){
-   try{[p]=await sql`SELECT * FROM fortune_claim_daily_points(${p.id}::uuid)`;}
-   catch(e){const msg=e instanceof Error?e.message:'';for(const known of ['Daily points available when wallet below 1000','Daily points already claimed'])if(msg.includes(known))return NextResponse.json({error:known+'.'},{status:409});throw e;}
-  }else if(action==='claimFreeRefill'){
-   try{[p]=await sql`SELECT * FROM fortune_claim_free_refill(${p.id}::uuid)`;}
-   catch(e){const msg=e instanceof Error?e.message:'';if(msg.includes('Free refill is only available when empty'))return NextResponse.json({error:'The free daily refill is only available when your spin bank is empty.'},{status:409});if(msg.includes('Free refill already claimed'))return NextResponse.json({error:'Your free daily refill has already been claimed.'},{status:409});throw e;}
+   catch(e){const msg=e instanceof Error?e.message:'';if(msg.includes('No spins available'))return NextResponse.json({error:'No spins available. Wait for a free refill.'},{status:409});if(msg.includes('Not enough festival points'))return NextResponse.json({error:'Not enough points for this stake.'},{status:409});if(msg.includes('Spin request already used'))return NextResponse.json({error:'Spin request already used.'},{status:409});if(msg.includes('Round complete'))return NextResponse.json({error:'Round has changed. Refresh to resume.'},{status:409});throw e;}
+  }else if(action==='claimBlessing'||action==='claimDailyPoints'||action==='claimFreeRefill'){
+   const reward=action==='claimDailyPoints'?'points':action==='claimFreeRefill'?'spins':body.reward;
+   if(reward!=='points'&&reward!=='spins')return NextResponse.json({error:'Choose spins or points.'},{status:400});
+   try{[p]=await sql`SELECT * FROM fortune_claim_blessing(${p.id}::uuid,${reward}::text)`;}
+   catch(e){const msg=e instanceof Error?e.message:'';if(msg.includes('Daily blessing already claimed'))return NextResponse.json({error:'God STY: Besok lagi, rakyat jelata!'},{status:409});if(msg.includes('Not enough space for 12 spins'))return NextResponse.json({error:'Spin bank needs room for 12 spins.'},{status:409});throw e;}
   }else if(action==='purchase'){
    if(!['spins','luckyCharm'].includes(body.item)||!idRegex.test(String(body.requestId)))return NextResponse.json({error:'Invalid shop request'},{status:400});
    try{[p]=await sql`SELECT * FROM fortune_purchase_v3(${p.id}::uuid,${body.requestId}::uuid,${body.item}::text)`;}

@@ -144,10 +144,6 @@ body{background:#26132f}
 .god-shop img{width:44%;max-width:166px;height:150px;object-fit:contain;filter:drop-shadow(0 0 8px #ffc34478)}
 .god-shop>div{display:flex;flex-direction:column;gap:4px;flex:1;min-width:0}
 .god-shop b{font-size:10px;letter-spacing:1.5px;color:#ffe09f}.god-shop strong{font-family:Georgia,serif;font-size:24px;color:#fff2bb;line-height:1.08}.god-shop small{color:#efd9ec;font-size:11px}
-.parody-label{font-size:9px;letter-spacing:.7px;text-align:center;background:#2f2343;border:1px solid #767398;color:#f2dca7;border-radius:6px;padding:6px;margin:2px 0 9px}
-.fake-receipt{border:1px solid #b48467;background:linear-gradient(180deg,#fdf1d7,#f4dda7);color:#4e2e40;border-radius:10px;padding:11px 12px;margin-bottom:14px}
-.fake-receipt div{display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px dashed #aa79585c;gap:6px}
-.fake-receipt b{font-size:16px}.fake-receipt small{font-size:11px;font-weight:600;color:#69465a}.fake-receipt p{font-size:12px;margin:11px 0 5px}.fake-receipt button{border-color:#966531;color:#4e2245}
 .shop-wallet{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border:1px solid #c89458;background:#2a173a;border-radius:8px;color:#fff0bd;margin:13px 0 8px}
 .shop-wallet span{font-size:10px;font-weight:850;letter-spacing:1px}.shop-wallet strong{font-size:21px;color:#ffe37a}
 .shop-card{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:9px;align-items:center;border:1px solid #e0b37661;background:#542849;padding:12px 8px;border-radius:10px;margin:8px 0}
@@ -265,3 +261,16 @@ body{background:#26132f}
 .avatar-options button small,.cosmetic-options button small{max-width:100%;overflow-wrap:anywhere}.avatar-options button:disabled{opacity:.70;filter:saturate(.6)}
 @media(max-height:830px) and (max-width:520px){.stake-strip,.journey-goal{width:min(100%,320px)}.stake-strip{padding:5px 8px}.journey-goal{padding-top:2px}.brand{padding-bottom:6px}.scene{padding-top:12px}.festival-marquee{top:3px}.reel-window{aspect-ratio:1/2.40}.spin-bank{padding:7px 9px 6px}.action-zone{min-height:90px}.spin-bank-foot{font-size:9px}}
 @media(max-width:365px){.stake-meta small{font-size:8px}.stake-actions strong{font-size:12px;width:45px}.stake-actions button{width:26px;height:25px}.journey-goal{font-size:9px}.profile-badge-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* Daily blessing: one selection, one claim. */
+.refill-button span{font-size:17px;line-height:1.05;letter-spacing:.6px}
+.blessing-panel .blessing-heading{display:flex;flex-direction:row;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:12px}
+.blessing-panel .blessing-heading small{color:#eed49a;text-align:right;font-size:11px}
+.blessing-panel .blessing-options{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.blessing-option{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:108px;border:1px solid #a67a62;border-radius:12px;background:linear-gradient(155deg,#694060,#322042);color:#ffe9a9;padding:8px;transition:background .15s,border-color .15s,box-shadow .15s}
+.blessing-option span{font-size:24px;color:#ffe09f}
+.blessing-option b{font-size:23px;line-height:1.1;font-weight:900}
+.blessing-option small{font-size:12px;color:#ffedcf}
+.blessing-option.chosen{border:2px solid #ffe58c;background:linear-gradient(155deg,#865838,#4d2b55);box-shadow:0 0 12px #ffce5c50}
+.blessing-option:disabled{opacity:.45}
+.blessing-received{color:#ffe37a!important;font-size:16px!important;font-weight:900}
