@@ -1,4 +1,6 @@
-/** Original synthesized sounds. No audio assets or third-party music. */
+/** Original recorded voice cues plus synthesized effects and ambience. */
+import {VOICE_ASSETS} from './voice-pack.ts';
+type VoiceCue={key:string;text:string;lang:string;power:number};
 export class RealmAudio {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
@@ -13,18 +15,26 @@ export class RealmAudio {
   private volume = 1;
   private announcer = true;
   private nodes = new Set<AudioScheduledSourceNode>();
+  private voiceBus:GainNode|null=null;
+  private voiceBuffers=new Map<string,AudioBuffer>();
+  private voiceLoading=new Set<string>();
+  private queue:VoiceCue[]=[];
+  private voiceSource:AudioBufferSourceNode|null=null;
+  private voiceActive=false;
+  private voiceEpoch=0;
+  private voiceTimer:ReturnType<typeof setTimeout>|null=null;
 
   setVolume(value:number){this.volume=Math.max(0,Math.min(1,value));if(this.ctx&&this.master)this.master.gain.setTargetAtTime(this.enabled?this.volume:0,this.ctx.currentTime,.025);}
-  setAnnouncer(enabled:boolean){this.announcer=enabled;if(!enabled&&typeof window!=='undefined')window.speechSynthesis?.cancel();}
+  setAnnouncer(enabled:boolean){this.announcer=enabled;if(!enabled)this.cancelVoices();}
   configure(enabled: boolean, music: boolean) {
     this.enabled = enabled;
     this.music = music;
     if (this.ctx && this.master && this.ambience) {
       const at = this.ctx.currentTime;
       this.master.gain.setTargetAtTime(enabled ? this.volume : 0, at, .025);
-      this.ambience.gain.setTargetAtTime(music && enabled ? .16 : 0, at, .04);
+      this.ambience.gain.setTargetAtTime(music && enabled ? .13 : 0, at, .04);
     }
-    if (!enabled) { if(typeof window!=='undefined')window.speechSynthesis?.cancel();this.stopSpin(); for (const source of this.nodes) { try { source.stop(); } catch {} } }
+    if (!enabled) { this.cancelVoices();this.stopSpin(); for (const source of this.nodes) { try { source.stop(); } catch {} } }
     if (!enabled || !music) this.stopAmbience();
     else if (this.ctx?.state === 'running') this.startAmbience();
   }
@@ -42,13 +52,17 @@ export class RealmAudio {
         this.master = ctx.createGain();
         this.effects = ctx.createGain();
         this.ambience = ctx.createGain();
+        this.voiceBus = ctx.createGain();
         this.master.gain.value = this.volume;
-        this.effects.gain.value = .72;
-        this.ambience.gain.value = this.music ? .16 : 0;
+        this.effects.gain.value = .67;
+        this.voiceBus.gain.value = .76;
+        this.ambience.gain.value = this.music ? .13 : 0;
         this.effects.connect(this.master);
+        this.voiceBus.connect(this.master);
         this.ambience.connect(this.master);
         if(typeof ctx.createDynamicsCompressor==='function'){const limiter=ctx.createDynamicsCompressor();limiter.threshold.value=-12;limiter.knee.value=8;limiter.ratio.value=8;limiter.attack.value=.004;limiter.release.value=.18;this.master.connect(limiter);limiter.connect(ctx.destination)}else this.master.connect(ctx.destination);
       }
+      this.preloadVoices();
       if (this.ctx.state !== 'running') {
         void this.ctx.resume().then(() => this.startAmbience()).catch(() => {});
       } else this.startAmbience();
@@ -85,9 +99,71 @@ export class RealmAudio {
       source.connect(filter);filter.connect(gain);gain.connect(bus);source.start(at);source.stop(at+duration+.02);this.nodes.add(source);source.onended=()=>{this.nodes.delete(source);source.disconnect();filter.disconnect();gain.disconnect()};
     }catch{}
   }
-  private announce(text:string){if(!this.announcer||!this.enabled||this.paused||document.hidden||typeof window.SpeechSynthesisUtterance!=='function')return;try{window.speechSynthesis.cancel();const line=new SpeechSynthesisUtterance(text);line.lang='en-US';line.rate=.86;line.pitch=.67;line.volume=this.volume;window.speechSynthesis.speak(line)}catch{}}
+  private preloadVoices(){
+    const ctx=this.ctx;if(!ctx||typeof ctx.decodeAudioData!=='function'||typeof window.fetch!=='function')return;
+    for(const [key,url] of Object.entries(VOICE_ASSETS)){
+      if(this.voiceBuffers.has(key)||this.voiceLoading.has(key))continue;
+      this.voiceLoading.add(key);
+      void window.fetch(url).then(r=>{if(!r.ok)throw Error('Audio asset unavailable');return r.arrayBuffer()})
+        .then(b=>ctx.decodeAudioData(b)).then(buffer=>{if(this.ctx===ctx)this.voiceBuffers.set(key,buffer)})
+        .catch(()=>{}).finally(()=>this.voiceLoading.delete(key));
+    }
+  }
+  private cancelVoices(){
+    this.voiceEpoch++;this.queue=[];this.voiceActive=false;
+    if(this.voiceTimer!==null)clearTimeout(this.voiceTimer);this.voiceTimer=null;
+    if(this.voiceSource){try{this.voiceSource.stop()}catch{}this.voiceSource=null}
+    if(typeof window!=='undefined')window.speechSynthesis?.cancel();
+    if(this.effects&&this.ctx)this.effects.gain.setTargetAtTime(.67,this.ctx.currentTime,.07);
+  }
+  private announce(key:string,text:string,lang='en-US',power=.74){
+    if(!this.announcer||!this.enabled||this.paused||typeof document==='undefined'||document.hidden)return;
+    this.queue.push({key,text,lang,power});this.nextVoice();
+  }
+  private nextVoice(){
+    if(this.voiceActive||!this.announcer||!this.enabled||this.paused||document.hidden)return;
+    const cue=this.queue.shift();if(!cue)return;
+    const ctx=this.ctx,epoch=this.voiceEpoch;
+    this.voiceActive=true;
+    let finished=false;
+    const finish=()=>{
+      if(finished||epoch!==this.voiceEpoch)return;finished=true;
+      if(this.voiceTimer!==null)clearTimeout(this.voiceTimer);this.voiceTimer=null;
+      this.voiceSource=null;this.voiceActive=false;
+      if(this.effects&&this.ctx)this.effects.gain.setTargetAtTime(.67,this.ctx.currentTime,.13);
+      this.nextVoice();
+    };
+    const buffer=this.voiceBuffers.get(cue.key);
+    if(ctx&&this.voiceBus&&buffer&&ctx.state==='running'&&typeof ctx.createBufferSource==='function'){
+      try{
+        const source=ctx.createBufferSource();source.buffer=buffer;
+        this.voiceBus.gain.setTargetAtTime(cue.power,ctx.currentTime,.015);
+        // Quiet the bed just enough for the voice; thunder remains audible.
+        this.effects?.gain.setTargetAtTime(cue.key==='rampage'?.48:.40,ctx.currentTime,.035);
+        source.connect(this.voiceBus);this.voiceSource=source;source.onended=()=>{source.disconnect();finish()};
+        source.start();this.voiceTimer=setTimeout(finish,(buffer.duration+.25)*1000);return;
+      }catch{}
+    }
+    // Device speech remains a fallback for missing files or unsupported Web Audio.
+    if(typeof window.SpeechSynthesisUtterance==='function'&&window.speechSynthesis){
+      try{const line=new SpeechSynthesisUtterance(cue.text);line.lang=cue.lang;line.rate=.96;line.pitch=cue.key==='rampage'||cue.key==='ultra'?.65:cue.key.startsWith('nyros')?.84:1.08;line.volume=this.volume*cue.power;line.onend=finish;line.onerror=finish;window.speechSynthesis.speak(line);this.voiceTimer=setTimeout(()=>{window.speechSynthesis.cancel();finish()},6500);return}catch{}
+    }
+    finish();
+  }
+  preview(tier:'double'|'triple'|'ultra'|'rampage'){
+    this.cancelVoices();this.result(tier==='double'?'pair':'triple',false,tier==='rampage'?1000:tier==='ultra'?750:150);
+  }
+  nyros(line:number){
+    this.cancelVoices();
+    this.announce(line%2===0?'nyros1':'nyros2',line%2===0?'Hmph. Apa lihat-lihat? Aku Nyros.':'Aku bukan kucing biasa, Sir. Aku pengawas anggaran langit.','id-ID',.58);
+  }
+  shopCue(kind:'empty'|'refill'|'charm'){
+    this.cancelVoices();
+    this.announce(kind,kind==='empty'?'Anggaran petir direalokasi.':kind==='refill'?'Dana langit cair! Selamat menikmati festival!':'Lucky charm ready!',kind==='charm'?'en-US':'id-ID',.62);
+  }
   click() { this.note(660, .055, .095, 0, 'triangle', false, 420); }
   startSpin() {
+    this.cancelVoices();
     this.stopSpin();
     this.note(145,.24,.23,0,'triangle',false,68);this.noise(.18,.13,0,260,1700);
     this.note(330,.15,.08,.035,'triangle',false,620);
@@ -107,10 +183,10 @@ export class RealmAudio {
     this.note([230,280,340][column]??340,.17,.24,0,'triangle',false,75);
     this.note(620+column*120,.14,.095,.025,'sine');this.noise(.12,.12,0,180,1200);
   }
-  result(match:string,complete:boolean,points=0){
+  result(match:string,complete:boolean,points=0,combo=0,awards:{id:string;name:string}[]=[]){
     if(match==='triple'){
       const tier=points>=1000?'rampage':points>=500?'ultra':'triple';
-      this.announce(tier==='rampage'?'Rampage! God STY gaming!':tier==='ultra'?'Ultra kill!': 'Triple kill!');
+      this.announce(tier,tier==='rampage'?'Rampage!':tier==='ultra'?'Ultra kill!':'Triple kill!','en-US',tier==='rampage'?1:tier==='ultra'?.90:.68);
       // Layered original thunder crack, bass drop, bass drum, fanfare and cymbal wash.
       this.noise(tier==='rampage'?1.65:1.04,.34,0,75,8200);
       [72,90,120].forEach((f,i)=>this.note(f,1.05,.23,i*.07,'triangle',false,42));
@@ -120,26 +196,28 @@ export class RealmAudio {
       [261.63,329.63,392,523.25].forEach(f=>this.note(f,.82,.065,.54,'triangle'));
       if(tier==='rampage'){this.noise(.95,.21,.64,190,5400);this.note(100,1.2,.20,.64,'sine',false,35);[523.25,659.25,783.99,1046.5].forEach(f=>this.note(f,1.0,.065,.92,'triangle'))}
     }else if(match==='pair'){
-      this.announce('Double kill!');
+      this.announce('double','Double kill!','en-US',.62);
       // Small fanfare only for an actual positive score.
       this.note(130,.23,.18,0,'triangle',false,65);
       this.note(523,.22,.12,.025,'triangle');this.note(659,.29,.12,.10,'triangle');this.note(784,.37,.10,.18,'sine');
     }else this.note(220,.13,.05,0,'sine',false,164);
+    if(combo>=2&&match!=='none')this.announce(combo>=3?'combo3':'combo2',combo>=3?'Menyala, Ketua! Combo kali tiga!':'Zhang! Double combo!','id-ID',.60);
+    for(const award of awards){this.announce('award-'+award.id,award.name+'! Achievement unlocked!','id-ID',.67);this.note(1046,.35,.045,.12,'sine');}
     if(complete){[293.66,440,587.33].forEach((f,i)=>this.note(f,.45,.05,.95+i*.12,'sine'))}
   }
   private ambientPhrase(){
     if(this.paused||!this.enabled||!this.music||this.ctx?.state!=='running'||document.hidden)return;
-    // Original light carnival-style arpeggios and syncopated bass.
-    const chords=[[261.63,329.63,392],[220,261.63,329.63],[174.61,220,261.63],[196,246.94,293.66]];
-    const chord=chords[this.ambientIndex++%chords.length];
-    const pattern=[0,1,2,1,0,2,1,2];
-    pattern.forEach((n,i)=>{this.note(chord[n]*2,.24,.075,i*.34,'sine',true);if(i%2===0)this.note(chord[0]/2,.3,.075,i*.34,'triangle',true)});
-    chord.forEach((f,i)=>this.note(f,2.7,.044,i*.02,'sine',true));
+    // Gentle original twilight-festival pentatonic plucks and a soft warm drone.
+    // Spacious 4.4-second phrases leave room for a lively win without constant noise.
+    const phrases=[[261.63,329.63,392,440,523.25],[220,261.63,329.63,392,440],[196,261.63,329.63,392,523.25],[220,293.66,392,440,587.33]];
+    const chord=phrases[this.ambientIndex++%phrases.length];
+    [0,2,1,3,2].forEach((n,i)=>{this.note(chord[n]*1.0,.42,.075,i*.73,'sine',true);this.note(chord[n]*2,.24,.022,i*.73+.035,'triangle',true)});
+    this.note(chord[0]/2,2.3,.04,0,'sine',true);this.note(chord[2]/2,2.6,.025,.8,'sine',true);
   }
   private startAmbience() {
     if (this.paused || !this.enabled || !this.music || this.ambientTimer !== null || this.ctx?.state !== 'running' || document.hidden) return;
     this.ambientPhrase();
-    this.ambientTimer = setInterval(() => this.ambientPhrase(), 2720);
+    this.ambientTimer = setInterval(() => this.ambientPhrase(), 4400);
   }
   private stopAmbience() {
     if (this.ambientTimer !== null) clearInterval(this.ambientTimer);
@@ -147,7 +225,7 @@ export class RealmAudio {
   }
   pause() {
     this.paused = true;
-    if(typeof window!=='undefined')window.speechSynthesis?.cancel();
+    this.cancelVoices();
     this.stopSpin(); this.stopAmbience();
     // Cancel every scheduled tone so returning to the tab doesn't replay old results.
     for (const source of this.nodes) { try { source.stop(); } catch {} }
@@ -156,6 +234,6 @@ export class RealmAudio {
   dispose() {
     this.pause();
     if (this.ctx && this.ctx.state !== 'closed') void this.ctx.close().catch(() => {});
-    this.ctx = null; this.master = null; this.effects = null; this.ambience = null;
+    this.ctx = null; this.master = null; this.effects = null; this.ambience = null;this.voiceBus=null;this.voiceBuffers.clear();
   }
 }

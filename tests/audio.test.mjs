@@ -62,3 +62,32 @@ test('gesture initialization, distinct cues, mute, and hidden-tab pause', async 
     a.configure(true,false);
   }finally{a.dispose();delete globalThis.window;delete globalThis.document;}
 });
+
+test('recorded voice cues play sequentially, and mute cancels the queue',async()=>{
+  class RecordedContext extends FakeContext{
+    buffers=[];
+    async decodeAudioData(){return {duration:.1}}
+    createBufferSource(){
+      const source={buffer:null,connect(){return this},disconnect(){},started:false,stopped:false,start(){this.started=true},stop(){this.stopped=true},onended:null};
+      this.buffers.push(source);return source;
+    }
+  }
+  globalThis.window={AudioContext:RecordedContext,fetch:async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(8)})};
+  globalThis.document={hidden:false};
+  const a=new RealmAudio();
+  try{
+    a.configure(true,false);a.unlock();
+    await new Promise(r=>setImmediate(r));
+    const ctx=FakeContext.instances.at(-1);
+    a.result('pair',false,25,2,[{id:'first-match',name:'Absen Dulu, Ketua'}]);
+    assert.equal(ctx.buffers.length,1,'strike plays first');
+    ctx.buffers[0].onended();
+    assert.equal(ctx.buffers.length,2,'combo begins only after strike');
+    ctx.buffers[1].onended();
+    assert.equal(ctx.buffers.length,3,'award follows without overlap');
+    a.configure(false,false);
+    assert.equal(ctx.buffers[2].stopped,true,'mute stops currently playing voice');
+    ctx.buffers[2].onended();
+    assert.equal(ctx.buffers.length,3,'stale ended event cannot start another cue');
+  }finally{a.dispose();delete globalThis.window;delete globalThis.document}
+});

@@ -190,3 +190,57 @@ body{background:#26132f}
 .profile-editor{border:1px solid #d5aa6c55;border-radius:13px;padding:12px;background:#251535;margin-top:10px}.profile-editor h4{margin:17px 0 8px;color:#ffe5b0;font-size:14px}.profile-editor h4 small{color:#bca6c9;font-weight:500;margin-left:5px}.profile-preview{display:flex;flex-direction:column;align-items:center;gap:8px;border:1px solid #e2bc8177;border-radius:10px;padding:14px;margin-bottom:12px}.profile-editor input[hidden]{display:none}.avatar-options,.cosmetic-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.avatar-options button,.cosmetic-options button,.feature-options button{border:1px solid #a9816359;background:#1d122f;border-radius:8px;padding:7px 3px;display:flex;align-items:center;flex-direction:column;gap:4px;color:#f6dccb}.avatar-options button small,.cosmetic-options button small{font-size:10px;line-height:1.2}.profile-editor button.picked{border-color:#ffe197;box-shadow:inset 0 0 0 1px #ffe197;background:#632b53}.profile-editor button:disabled{opacity:.57}.photo-actions{display:flex;gap:7px;margin:10px 0}.photo-actions button{flex:1;margin:0}.profile-editor .setting input{flex-shrink:0}.background-swatch{height:42px;width:90%;border-radius:6px;border:1px solid #ffe6ad55}.feature-options{display:flex;flex-wrap:wrap;gap:6px}.feature-options button{display:block;padding:7px;font-size:11px}.back-rank{margin-bottom:12px}
 .rank-board .player-rank-row{width:100%;border:0;border-bottom:1px solid #ffe2bb23;background:#2617357d;color:#fff0d6;text-align:left;font:inherit;grid-template-columns:36px minmax(0,1fr) auto;cursor:pointer}.rank-board .player-rank-row:focus-visible{outline:2px solid #ffdd91}.rank-player{display:flex;gap:7px;align-items:center;min-width:0}.rank-player>.player-avatar{width:34px;height:34px}.rank-player>span{display:flex;flex-direction:column;min-width:0}.rank-player strong{font-size:12px;overflow-wrap:anywhere}.rank-player small{color:#d4b7d9;font-size:10px}.player-rank-row>strong{font-size:12px;white-space:nowrap}.rank-board .player-rank-row.is-me{border:1px solid #ffd071}.rank-board .player-rank-row.podium{background:#dba34920}
 @media(prefers-reduced-motion:reduce){.profile-sparks i{animation:none}}
+
+/* Serene festival: warm lantern light and sparse drifting petals.
+   Celebration shapes are distinct and the deity physically holds a reusable panel. */
+.festival-game{background:linear-gradient(180deg,#3323431f 4%,#34234308 40%,#39214760 75%,#2f183be0 100%),url('/art/festival.webp') center center/cover no-repeat}
+.idle-confetti i{width:4px;height:6px;opacity:.27;border-radius:60% 30% 60% 30%;animation-duration:23s}
+.festival-marquee i{animation-duration:3.6s}
+.brand h1{font-family:Georgia,'Times New Roman',serif;font-weight:800;letter-spacing:-1.4px;text-shadow:0 2px 1px #4d2b35,0 4px 8px #2d1747,0 0 10px #f2ba6355}
+.win-banner[class*="ceremony-"]{position:absolute;top:38%;left:50%;transform:translate(-50%,-50%);width:92%;min-height:165px;isolation:isolate;display:grid;align-items:center;justify-content:center;padding:19px 30px 20px;background:none;border:0;box-shadow:none;overflow:visible;animation:ceremony-arrive .5s cubic-bezier(.16,.78,.25,1.18) both}
+.ceremony-halo{position:absolute;inset:-25%;z-index:-2;background:radial-gradient(circle,#ffe09857 0%,#f4a74b1f 36%,transparent 68%);animation:ceremony-glow 2.9s ease-out both}
+.ceremony-shape{position:absolute;inset:0;z-index:-1;filter:drop-shadow(0 5px 4px #1a1039a9) drop-shadow(0 0 9px #e8b75c6e)}
+.ceremony-shape::before,.ceremony-shape::after,.ceremony-shape i{content:'';position:absolute;inset:0;clip-path:var(--shape);background:linear-gradient(155deg,#fff3b3,#b77836 35%,#fbe2a0 59%,#9a623b 84%,#ffeaa5)}
+.ceremony-shape::after{inset:3px;background:linear-gradient(130deg,#5e3459,#301c44 60%,#794159)}
+.ceremony-shape i{inset:7px;z-index:1;background:linear-gradient(145deg,#6e3c67,#311f4c 55%,#5e315a)}
+.ceremony-double{--shape:polygon(0% 20%,12% 20%,12% 3%,88% 3%,88% 20%,100% 20%,94% 50%,100% 80%,88% 80%,88% 97%,12% 97%,12% 80%,0% 80%,6% 50%)}
+.win-banner.ceremony-double{width:91%;min-height:140px;padding:17px 40px;top:43%}
+.ceremony-double .ceremony-shape i{background:linear-gradient(125deg,#487075,#203d5c 47%,#3b6670)}
+.ceremony-double .ceremony-halo{background:radial-gradient(circle,#76f4d230,transparent 64%)}
+.ceremony-triple{--shape:polygon(50% 0,64% 10%,84% 10%,84% 17%,96% 24%,100% 48%,93% 74%,75% 91%,50% 100%,25% 91%,7% 74%,0 48%,4% 24%,16% 17%,16% 10%,36% 10%)}
+.win-banner.ceremony-triple{min-height:207px;padding:31px 37px;top:40%}
+.ceremony-triple .ceremony-shape i{background:linear-gradient(140deg,#52698b,#253b64 47%,#385f8a)}
+.ceremony-triple .ceremony-shape::before{background:linear-gradient(150deg,#c4f5ff,#bf9859 34%,#ffe7a6 55%,#83dbe7)}
+.ceremony-ultra{--shape:polygon(50% 0,62% 10%,88% 9%,84% 20%,100% 36%,93% 50%,100% 65%,84% 82%,88% 91%,62% 91%,50% 100%,38% 91%,12% 91%,16% 82%,0 65%,7% 50%,0 36%,16% 20%,12% 9%,38% 10%)}
+.win-banner.ceremony-ultra{width:96%;min-height:214px;padding:32px 33px;top:39%}
+.ceremony-ultra .ceremony-shape i{background:radial-gradient(ellipse at 50% 20%,#9a477d,#502354 70%,#382046)}
+.ceremony-ultra .ceremony-shape::before{background:linear-gradient(150deg,#fff2b2,#c46d45 30%,#fff3b1 56%,#ffc779 80%)}
+.ceremony-copy{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:3px;width:100%;min-width:0}
+.win-banner .ceremony-copy strong{font-family:Georgia,'Times New Roman',serif;font-weight:900;color:#fff5cd;font-size:clamp(24px,7.6vw,38px);white-space:nowrap;line-height:1.08;letter-spacing:-.7px;text-shadow:0 2px #754839,0 4px #31152e,0 0 15px #ffcf666e}
+.ceremony-copy>span{color:#ffe9bb;font-size:10px;line-height:1.2;letter-spacing:.8px;font-weight:800;max-width:100%;text-wrap:balance}
+.win-banner .ceremony-copy b{font-size:21px;line-height:1.05;font-weight:900;color:#fff5d5;margin:2px 0;white-space:nowrap}
+.ceremony-rewards{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px}
+.win-banner .ceremony-rewards em{display:inline-block;font-size:10px;margin:0;padding:3px 6px;line-height:1.1;white-space:nowrap}
+.ceremony-sparks{position:absolute;top:1px;left:50%;transform:translate(-50%,-60%);font-size:22px;color:#fff0af;letter-spacing:.3em;white-space:nowrap;text-shadow:0 0 10px #ffd066;animation:ceremony-spark .75s ease-out both;z-index:3}
+.win-banner.ceremony-rampage{width:98%;aspect-ratio:1024/683;min-height:0;padding:0;display:block;top:37%;animation:god-ceremony .85s cubic-bezier(.17,.7,.19,1.18) both}
+.ceremony-god{display:block;position:absolute;width:100%;height:100%;object-fit:contain;inset:0;filter:drop-shadow(0 5px 5px #250d40b5) drop-shadow(0 0 12px #e4b85465)}
+.ceremony-rampage .ceremony-copy{position:absolute;inset:59% 12% 8%;width:auto;gap:2px}
+.win-banner.ceremony-rampage .ceremony-copy strong{font-size:clamp(25px,10vw,45px);line-height:.98;color:#fff0a2;text-shadow:0 2px #b86531,0 4px #4e123d,0 0 12px #ffc953}
+.ceremony-rampage .ceremony-copy>span{font-size:clamp(7px,2vw,10px);line-height:1.02;letter-spacing:.3px}.win-banner.ceremony-rampage .ceremony-copy b{font-size:clamp(15px,5vw,22px);margin:1px 0}
+.win-banner.ceremony-rampage .ceremony-rewards em{font-size:clamp(7px,2.1vw,10px);padding:2px 5px}
+.ceremony-rampage .ceremony-halo{inset:-35%;background:radial-gradient(circle,#f5be635e 0%,#a69efb38 36%,transparent 67%);animation:ceremony-glow 3.5s ease-out both}
+.ceremony-rampage .ceremony-sparks{top:15%;width:90%;display:flex;justify-content:space-between;letter-spacing:1em;opacity:.8}
+@keyframes ceremony-arrive{0%{opacity:0;transform:translate(-50%,-50%) scale(.65) translateY(10px)}75%{opacity:1;transform:translate(-50%,-50%) scale(1.025)}100%{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+@keyframes god-ceremony{0%{opacity:0;transform:translate(-50%,-60%) scale(.45)}60%{opacity:1;transform:translate(-50%,-49%) scale(1.04)}100%{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+@keyframes ceremony-glow{0%{opacity:0;transform:scale(.6)}25%{opacity:1;transform:scale(1.13)}100%{opacity:.65;transform:scale(1)}}
+@keyframes ceremony-spark{from{opacity:0;transform:translate(-50%,-30%) scale(.45)}to{opacity:1;transform:translate(-50%,-60%) scale(1)}}
+.action-zone .mascot-button{border:0;border-radius:24%;pointer-events:auto;cursor:pointer;padding:0;z-index:4;outline-offset:-4px;animation:breathe 5.5s ease-in-out infinite}
+.action-zone .mascot-button.chatting,.action-zone .mascot-button.perked{animation:cat-greeting .7s ease-out both}
+.action-zone .mascot-button:disabled{pointer-events:none;opacity:1}
+.cat-bubble{position:absolute;bottom:95px;left:0;max-width:210px;background:#fff0c9;color:#533750;border:1px solid #d9a465;border-radius:14px 14px 14px 3px;padding:9px 12px;font-size:12px;font-weight:650;line-height:1.4;box-shadow:0 4px 15px #1c123aad;z-index:8;animation:cat-bubble-entry .25s ease-out both;pointer-events:none}
+@keyframes cat-greeting{0%,100%{transform:rotate(0) translateY(0)}30%{transform:rotate(-5deg) translateY(-8px)}60%{transform:rotate(3deg) translateY(-1px)}}
+@keyframes cat-bubble-entry{from{opacity:0;transform:translateY(7px) scale(.94)}to{opacity:1;transform:translateY(0) scale(1)}}
+.voice-preview{padding:9px 0 5px}.voice-preview small{color:#dfc9e3;font-size:12px}.voice-preview>div{display:flex;gap:5px;flex-wrap:wrap;margin-top:5px}.voice-preview button{padding:8px 9px;text-transform:capitalize;font-size:11px;flex:1}
+@media(max-width:365px){.win-banner.ceremony-double{padding:17px 32px}.win-banner.ceremony-triple{padding:30px 28px}.win-banner.ceremony-ultra{padding:30px 24px}.ceremony-copy>span{font-size:9px}.win-banner .ceremony-copy b{font-size:18px}.ceremony-rampage .ceremony-copy{gap:1px;inset:58% 10% 7%}.win-banner.ceremony-rampage .ceremony-copy strong{font-size:28px}.win-banner.ceremony-rampage .ceremony-copy b{font-size:15px}.cat-bubble{bottom:78px;max-width:190px}}
+.reduced .ceremony-halo,.reduced .ceremony-sparks,.reduced .mascot-button,.reduced .cat-bubble{animation:none!important}
+@media(prefers-reduced-motion:reduce){.ceremony-halo,.ceremony-sparks,.mascot-button,.cat-bubble{animation:none!important}}

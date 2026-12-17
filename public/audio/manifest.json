@@ -1,0 +1,82 @@
+[
+  {
+    "key": "double",
+    "file": "/audio/double.mp3",
+    "generation_id": "KoGdvxXjtSRfldEl5uTc",
+    "voice_id": "GUayVlRERCW3lAyesWtW",
+    "source": "ElevenLabs original recording",
+    "note": "Short web-ready mono master; not a copied game voice"
+  },
+  {
+    "key": "triple",
+    "file": "/audio/triple.mp3",
+    "generation_id": "4xoUpeaBL7QhvzsdnIU4",
+    "voice_id": "GUayVlRERCW3lAyesWtW",
+    "source": "ElevenLabs original recording",
+    "note": "Short web-ready mono master; not a copied game voice"
+  },
+  {
+    "key": "ultra",
+    "file": "/audio/ultra.mp3",
+    "generation_id": "v308Dy135I85Iet5IVGR",
+    "voice_id": "zfWx5IjUaWGWTId9hv9t",
+    "source": "ElevenLabs original recording",
+    "note": "Short web-ready mono master; not a copied game voice"
+  },
+  {
+    "key": "combo2",
+    "file": "/audio/combo2.mp3",
+    "generation_id": "Hluor0GTYXn72jpgWacP",
+    "voice_id": "GUayVlRERCW3lAyesWtW",
+    "source": "ElevenLabs original recording",
+    "note": "Short web-ready mono master; not a copied game voice"
+  },
+  {
+    "key": "combo3",
+    "file": "/audio/combo3.mp3",
+    "generation_id": "L7KKnHGWr8VovtHvzI8m",
+    "voice_id": "GUayVlRERCW3lAyesWtW",
+    "source": "ElevenLabs original recording",
+    "note": "Short web-ready mono master; not a copied game voice"
+  },
+  {
+    "key": "award-first-match",
+    "file": "/audio/award-first-match.mp3",
+    "generation_id": "nBnkKn7O8yEz3Pjkb499",
+    "voice_id": "GUayVlRERCW3lAyesWtW",
+    "source": "ElevenLabs original recording",
+    "note": "Short web-ready mono master; not a copied game voice"
+  },
+  {
+    "key": "award-triple",
+    "file": "/audio/award-triple.mp3",
+    "generation_id": "2Fhe3rPdwKBL9EeDWtPk",
+    "voice_id": "GUayVlRERCW3lAyesWtW",
+    "source": "ElevenLabs original recording",
+    "note": "Short web-ready mono master; not a copied game voice"
+  },
+  {
+    "key": "award-ultra",
+    "file": "/audio/award-ultra.mp3",
+    "generation_id": "zDFnyeR6xp8HXKCaJM0b",
+    "voice_id": "GUayVlRERCW3lAyesWtW",
+    "source": "ElevenLabs original recording",
+    "note": "Short web-ready mono master; not a copied game voice"
+  },
+  {
+    "key": "award-collection",
+    "file": "/audio/award-collection.mp3",
+    "generation_id": "1ghlnh2a5cS04eKwOmLE",
+    "voice_id": "GUayVlRERCW3lAyesWtW",
+    "source": "ElevenLabs original recording",
+    "note": "Short web-ready mono master; not a copied game voice"
+  },
+  {
+    "key": "rampage",
+    "file": "/audio/rampage.mp3",
+    "generation_id": "gFsy26TLRis7Nn3oJs9Q",
+    "voice_id": "zfWx5IjUaWGWTId9hv9t",
+    "source": "ElevenLabs original recording",
+    "note": "Short web-ready mono master; not a copied game voice"
+  }
+]

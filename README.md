@@ -20,3 +20,6 @@ Original synthesized effects, optional ambient sound, and device-voice announcer
 
 ## Release checks
 Unit tests cover all center outcomes, scoring, audio and photo validation. Database integration tests exercise spin-bank behavior on an isolated branch. Cross-device iOS/Android audio, home-screen installation, gallery/camera and accessibility UAT remain necessary before broader distribution. Rate limiting, moderation and account recovery are future hardening considerations.
+
+### Festival sound & ceremony art (v0.3.1)
+Original ElevenLabs recordings for four strike tiers, two combo tiers, and four achievement cues are bundled in /public/audio. Audio is played with Web Audio through the existing volume limiter; missing cues use optional device speech. There are no live ElevenLabs calls or keys. The audio manifest identifies source generations. Ambient music is an original sparse, gentle pentatonic phrase. Settings offers a celebration preview that awards no points and consumes no spins. God STY holds a blank original banner with dynamic live text.
