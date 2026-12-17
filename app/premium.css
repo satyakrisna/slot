@@ -139,3 +139,7 @@ button:focus-visible,input:focus-visible{outline:2px solid #e8d99b;outline-offse
 @media(max-height:625px){.machine{width:min(calc(100% - 12px),var(--board-max),calc((100cqh - 55px)*1.39))}.reel-window{aspect-ratio:1/2.15}.scene:has(.wager-result) .machine{width:min(calc(100% - 12px),var(--board-max),calc((100cqh - 71px)*1.39))}}
 /* Safe fallback for browsers without container-length support. */
 @supports not (width: 1cqh){.machine{width:min(94%,360px,calc(100dvh - 360px))}}
+.world{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+.sheet .secondary.full+.secondary.full{margin-top:6px}
+@media(max-width:390px){.brand h1{font-size:min(42px,10vw,5.4dvh)}}
+@media(max-height:625px) and (max-width:390px){.brand h1{font-size:27px}}
