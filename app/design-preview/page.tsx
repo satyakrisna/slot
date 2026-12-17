@@ -8,10 +8,10 @@ import './preview.css';
 type Screen='home'|'awards'|'rank'|'profile'|'customize'|'settings'|'shop'|'install'|'rules';
 const titles:Record<Screen,string>={home:'Fortune Realm',awards:'Awards',rank:'Champions',profile:'Profile',customize:'Customize',settings:'Settings',shop:'God STY',install:'Install game',rules:'How to play'};
 const items:SymbolId[]=['moon','feather','orb','relic','crystal','seal'];
-const sampleAwards=ACHIEVEMENTS.slice(0,12).map((a,i)=>({...a,unlocked:[0,1,4,5,7,8].includes(i),art:items[i%6]}));
+const sampleAwards=ACHIEVEMENTS.slice(0,12).map((a,i)=>({...a,unlocked:[0,1,4,5,7,8].includes(i),art:items[i%6],index:i}));
 const ranked=[
- {name:'Anjay',avatar:'sultan',frame:'gold',score:'2,640,000',awards:18},
- {name:'Lunar',avatar:'storm',frame:'celestial',score:'1,925,000',awards:12},
+ {name:'Anjay',avatar:'sultan',frame:'billionaire',score:'2,640,000',awards:18},
+ {name:'Lunar',avatar:'storm',frame:'legend',score:'1,925,000',awards:12},
  {name:'Bli Nyros',avatar:'lantern',frame:'ember',score:'1,682,000',awards:10},
  {name:'You',avatar:'nyros',frame:'classic',score:'1,250',awards:6},
  {name:'Wanderer',avatar:'crystal',frame:'classic',score:'875',awards:2},
@@ -21,6 +21,7 @@ const frames=['classic','ember','gold','thunder','celestial','mythic','legend','
 const backgrounds=['festival','jade','lunar','solar','tide','sakura','nebula','obsidian','billionaire'];
 const avatars=['nyros','lantern','storm','sultan','moon','feather','orb','relic','crystal','seal','billionaire'];
 const capitalize=(s:string)=>s[0].toUpperCase()+s.slice(1);
+function Medal({index}:{index:number}){return <span className="dp-medal" aria-hidden="true" style={{backgroundPosition:(index%4)*100/3+'% '+Math.floor(index/4)*50+'%'}}/>}
 export default function DesignPreview(){
  const [screen,setScreen]=useState<Screen>('home'),[awardTab,setAwardTab]=useState<'medals'|'collection'>('medals'),[selected,setSelected]=useState(0);
  const [player,setPlayer]=useState(3),[avatar,setAvatar]=useState('nyros'),[frame,setFrame]=useState('classic'),[background,setBackground]=useState('festival');
@@ -57,7 +58,7 @@ export default function DesignPreview(){
   <div className="dp-body" ref={scroll}>
   {screen==='awards'?<>
    <div className="dp-tabs" role="tablist"><button role="tab" aria-selected={awardTab==='medals'} onClick={()=>setAwardTab('medals')}>Achievements</button><button role="tab" aria-selected={awardTab==='collection'} onClick={()=>setAwardTab('collection')}>Collection</button></div>
-   {awardTab==='medals'?<><div className="dp-award-count"><strong>6<span> / 46</span></strong><div><small>Unlocked</small><div className="dp-progress"><i style={{width:'13%'}}/></div></div></div><div className="dp-inventory">{sampleAwards.map((a,i)=><button key={a.id} className={'dp-inventory-item '+(a.unlocked?'dp-earned':'dp-locked')+(selected===i?' dp-selected':'')} onClick={()=>setSelected(i)} aria-label={a.name+(a.unlocked?', unlocked':', locked')}><span className="dp-art-platform"><Symbol id={a.art}/></span><span className="dp-item-name">{a.name}</span><span className="dp-item-state">{a.unlocked?'✓':'Locked'}</span></button>)}</div><div className="dp-award-detail"><div className="dp-detail-icon"><Symbol id={award.art}/></div><div><h2>{award.name}</h2><p>{award.description}</p><small>{award.unlocked?'Unlocked · +2 spins':'Locked · '+award.goal+' required'}</small></div>{award.unlocked?<button className="dp-primary dp-compact" onClick={()=>setNotice('Share card preview')}>Share</button>:null}</div></>:<><p className="dp-helper">Match 3 to discover each relic.</p><div className="dp-collection">{SYMBOLS.map((s,i)=><div className={'dp-relic '+(i>2?'dp-locked':'')} key={s.id}><Symbol id={s.id as SymbolId}/><h2>{s.name}</h2><small>{i>2?'Undiscovered':'Discovered'}</small></div>)}</div></>}
+   {awardTab==='medals'?<><div className="dp-award-count"><strong>6<span> / 46</span></strong><div><small>Unlocked</small><div className="dp-progress"><i style={{width:'13%'}}/></div></div></div><div className="dp-inventory">{sampleAwards.map((a,i)=><button key={a.id} className={'dp-inventory-item '+(a.unlocked?'dp-earned':'dp-locked')+(selected===i?' dp-selected':'')} onClick={()=>setSelected(i)} aria-label={a.name+(a.unlocked?', unlocked':', locked')}><span className="dp-art-platform"><Medal index={a.index}/></span><span className="dp-item-name">{a.name}</span><span className="dp-item-state">{a.unlocked?'✓':'Locked'}</span></button>)}</div><div className="dp-award-detail"><div className="dp-detail-icon"><Medal index={award.index}/></div><div><h2>{award.name}</h2><p>{award.description}</p><small>{award.unlocked?'Unlocked · +2 spins':'Locked · '+award.goal+' required'}</small></div>{award.unlocked?<button className="dp-primary dp-compact" onClick={()=>setNotice('Share card preview')}>Share</button>:null}</div></>:<><p className="dp-helper">Match 3 to discover each relic.</p><div className="dp-collection">{SYMBOLS.map((s,i)=><div className={'dp-relic '+(i>2?'dp-locked':'')} key={s.id}><Symbol id={s.id as SymbolId}/><h2>{s.name}</h2><small>{i>2?'Undiscovered':'Discovered'}</small></div>)}</div></>}
   </>:null}
   {screen==='rank'?<>
    <div className="dp-podium">{[1,0,2].map((idx)=>{const p=ranked[idx];return <button className={'dp-podium-player dp-place-'+(idx+1)} key={p.name} onClick={()=>{setPlayer(idx);setScreen('profile')}}><Avatar avatar={p.avatar} frame={p.frame} count={p.awards} size="large"/><strong>{p.name}</strong><small>{p.score}</small><div className="dp-podium-base">{idx+1}</div></button>})}</div>
@@ -69,8 +70,8 @@ export default function DesignPreview(){
    <div className={'dp-profile-hero profile-bg-'+(player===3?background:'festival')}><Avatar avatar={shownAvatar} photo={player===3?photo:null} frame={shownFrame} size="large" count={portrait.awards}/><h2>{portrait.name}</h2><span className="dp-title-badge">{player===0?'SULTAN':'WANDERER'}</span></div>
    <div className="dp-stats"><div><strong>{portrait.score}</strong><small>Lifetime points</small></div><div><strong>#{player+1}</strong><small>Rank</small></div><div><strong>{portrait.awards}</strong><small>Awards</small></div></div>
    <div className="dp-section-title"><h2>Showcase</h2>{player===3?<button onClick={()=>go('customize')}>Edit</button>:null}</div>
-   <div className="dp-showcase">{[0,1,5].map(i=><div key={i}><Symbol id={sampleAwards[i].art}/><strong>{sampleAwards[i].name}</strong></div>)}</div>
-   <div className="dp-section-title"><h2>Recent achievements</h2></div>{sampleAwards.filter(a=>a.unlocked).slice(0,3).map((a,i)=><div className="dp-recent" key={a.id}><Symbol id={a.art}/><span><strong>{a.name}</strong><small>{i===0?'Today':'Yesterday'}</small></span><b>✓</b></div>)}
+   <div className="dp-showcase">{[0,1,5].map(i=><div key={i}><Medal index={i}/><strong>{sampleAwards[i].name}</strong></div>)}</div>
+   <div className="dp-section-title"><h2>Recent achievements</h2></div>{sampleAwards.filter(a=>a.unlocked).slice(0,3).map((a,i)=><div className="dp-recent" key={a.id}><Medal index={a.index}/><span><strong>{a.name}</strong><small>{i===0?'Today':'Yesterday'}</small></span><b>✓</b></div>)}
    {player===3?<button className="dp-primary" onClick={()=>go('customize')}>Customize profile</button>:null}
   </>:null}
   {screen==='customize'?<>
@@ -78,7 +79,7 @@ export default function DesignPreview(){
    <div className="dp-tabs" role="tablist">{(['avatar','frame','background'] as const).map(t=><button role="tab" key={t} aria-selected={customTab===t} onClick={()=>setCustomTab(t)}>{capitalize(t)}</button>)}</div>
    <div className="dp-cosmetics">{(customTab==='avatar'?avatars:customTab==='frame'?frames:backgrounds).map((id,i)=>{const value=customTab==='avatar'?avatar:customTab==='frame'?frame:background;return <button key={id} className={value===id?'dp-selected':''} disabled={i>6} onClick={()=>customTab==='avatar'?setAvatar(id):customTab==='frame'?setFrame(id):setBackground(id)}>{customTab==='background'?<span className={'dp-bg-swatch profile-bg-'+id}/>:<Avatar avatar={customTab==='avatar'?id:avatar} photo={photo} frame={customTab==='frame'?id:frame} size="small"/>}<span>{capitalize(id)}</span><small>{i>6?'Locked':value===id?'✓':' '}</small></button>})}</div>
    <div className="dp-row-buttons"><button onClick={()=>file.current?.click()}>Gallery</button><button onClick={()=>camera.current?.click()}>Camera</button></div><input type="file" accept="image/*" hidden ref={file} onChange={e=>selectPhoto(e.target.files?.[0])}/><input type="file" accept="image/*" capture="user" hidden ref={camera} onChange={e=>selectPhoto(e.target.files?.[0])}/>
-   <button className="dp-primary" onClick={()=>{setScreen('profile');setNotice('Preview saved locally')}}>Save profile</button>
+   <button className="dp-primary" onClick={()=>{setScreen('profile');setNotice('Preview changes applied')}}>Save profile</button>
   </>:null}
   {screen==='settings'?<>
    <div className="dp-setting-group"><h2>Audio</h2>{([{name:'Game audio',state:sound,set:setSound},{name:'Music',state:music,set:setMusic},{name:'Announcer',state:announcer,set:setAnnouncer}]).map(x=><div className="dp-setting" key={x.name}><span>{x.name}</span><button className={'dp-switch '+(x.state?'on':'')} role="switch" aria-label={x.name} aria-checked={x.state} onClick={()=>x.set(!x.state)}><i/></button></div>)}<label className="dp-volume">Volume <strong>{volume}%</strong><input type="range" min="0" max="100" value={volume} onChange={e=>setVolume(Number(e.target.value))}/></label></div>

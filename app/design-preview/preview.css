@@ -163,3 +163,55 @@
 .dp-still *{animation:none!important;transition:none!important}
 @media(max-width:360px){.dp-body{padding-inline:12px}.dp-head{padding-inline:12px;gap:7px}.dp-head h1{font-size:25px}.dp-inventory{gap:5px}.dp-podium-player .shaped-avatar{width:63px;height:63px}.dp-podium-player.dp-place-1 .shaped-avatar{width:81px;height:81px}.dp-rank-row{gap:5px}.dp-wallet{font-size:12px!important}}
 @media(prefers-reduced-motion:reduce){.dp-root *{animation:none!important;transition:none!important}}
+/* Real game art is restricted to collectible props and frame overlays; all layout
+   and labels remain native, responsive HTML. */
+.dp-device:not(.dp-screen-home){background:linear-gradient(180deg,#060e184a 0%,#1027297a 20%,#102729a6 56%,#0b2025cc 100%),url('/design-preview/courtyard.webp') center top/cover no-repeat}
+.dp-screen-rank{background:linear-gradient(180deg,#0718221a,#0b242744 32%,#112a2cea 62%,#102023ef 100%),url('/design-preview/courtyard.webp') center top/cover!important}
+.dp-device:not(.dp-screen-home):after{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 4% 24%,#ffc17f26,transparent 16%),radial-gradient(ellipse at 95% 50%,#ffbb5b26,transparent 18%);animation:dp-lantern-glow 6s ease-in-out infinite}
+@keyframes dp-lantern-glow{0%,100%{opacity:.36}50%{opacity:.77}}
+.dp-head{background:linear-gradient(180deg,#101a24c9,#152c2db6 75%,transparent);padding-bottom:19px}
+.dp-head:after{content:'';height:1px;position:absolute;bottom:7px;left:18px;right:18px;background:linear-gradient(90deg,transparent,#d3aa6377,transparent)}
+.dp-medal{display:block;width:100%;height:100%;background:url('/design-preview/medals.webp') no-repeat;background-size:400% 300%;filter:drop-shadow(0 4px 3px #00171b9c)}
+.dp-art-platform .dp-medal{width:92%;height:auto;aspect-ratio:1;max-height:100%}
+.dp-locked .dp-medal{filter:grayscale(.82) brightness(.63) drop-shadow(0 3px 2px #00141c88)}
+.dp-inventory-item{border-radius:5px;position:relative;background:linear-gradient(130deg,#14292cbf,#101e26e8);border-color:#c7af7d36;box-shadow:0 3px 0 #0b1a208a,0 3px 7px #07131f77}
+.dp-inventory-item.dp-earned{background:radial-gradient(ellipse at 50% 34%,#72946a50,#163a33df 61%,#18322fe8)}
+.dp-inventory-item.dp-earned:before{content:'';height:2px;position:absolute;bottom:0;left:15%;right:15%;background:linear-gradient(90deg,transparent,#e9c67e,transparent);opacity:.8}
+.dp-item-name{font-size:12px}.dp-item-state{font-size:10px}
+.dp-art-platform:after{z-index:0;opacity:.35}
+.dp-detail-icon .dp-medal{width:100%;height:100%}
+.dp-showcase .dp-medal{width:82px;height:82px}
+.dp-recent .dp-medal{width:38px;height:38px}
+.dp-root .shaped-avatar{position:relative;isolation:isolate;display:grid;place-items:center}
+.dp-root .shaped-avatar:before{display:none}
+.dp-root .shaped-avatar .avatar-core{width:70%!important;height:70%!important;border:none!important;position:relative;z-index:0;background:radial-gradient(#596d55,#153332)}
+.dp-root .shaped-avatar:after{content:'';position:absolute;inset:0;background-image:url('/design-preview/frames.webp');background-size:300% 300%;background-position:0% 0%;background-repeat:no-repeat;pointer-events:none;z-index:2}
+.dp-root .shaped-avatar.frame-ember:after{background-position:50% 0}
+.dp-root .shaped-avatar.frame-gold:after{background-position:100% 0}
+.dp-root .shaped-avatar.frame-thunder:after{background-position:0 50%}
+.dp-root .shaped-avatar.frame-celestial:after{background-position:50% 50%}
+.dp-root .shaped-avatar.frame-mythic:after{background-position:100% 50%}
+.dp-root .shaped-avatar.frame-legend:after{background-position:0 100%}
+.dp-root .shaped-avatar.frame-jade:after{background-position:50% 100%}
+.dp-root .shaped-avatar.frame-billionaire:after{background-position:100% 100%}
+.dp-root .frame-jewel{display:none!important}
+.dp-root .shaped-avatar.frame-mythic .avatar-core{width:64%!important;height:64%!important;transform:translateX(6%)}
+.dp-podium{min-height:240px;padding-top:16px;gap:4px}
+.dp-podium-player.dp-place-1 .shaped-avatar{width:110px;height:110px}
+.dp-podium-player .shaped-avatar{width:88px;height:88px}
+.dp-podium-base{border:1px solid #c6a77399;border-top:5px solid #ccaa73;clip-path:polygon(5% 0,95% 0,100% 12%,97% 100%,3% 100%,0 12%);border-radius:0;background:linear-gradient(90deg,#31201944,transparent 12%,#1f171255 93%),repeating-linear-gradient(0deg,#62452752 0px,#bd8b5140 2px,#3c281988 3px,#66482b66 5px),linear-gradient(110deg,#9a7043,#503521 91%);box-shadow:inset 0 1px #ecd2a0,inset 0 -5px 0 #271b1266;font-size:31px;text-shadow:0 2px 2px #34261d}
+.dp-place-1 .dp-podium-base{background:linear-gradient(90deg,#321b1266,transparent 13%,#241c1466 90%),repeating-linear-gradient(0deg,#b3834466 0px,#a3824940 2px,#65492c55 4px,#8c693f66 5px),linear-gradient(120deg,#c69d5b,#72502e);border-top-color:#f3d393}
+.dp-place-2 .dp-podium-base{border-top-color:#c2c6bd}
+.dp-rank-row{background:#11272cce}
+.dp-rank-row.dp-you{background:linear-gradient(100deg,#705b348f,#1d4433e5)}
+.dp-profile-hero{min-height:190px;border-color:#b19a6c96;box-shadow:0 4px 13px #091b23a3}
+.dp-profile-hero.profile-bg-festival{background-image:linear-gradient(0deg,#102328a8,#1129272a),url('/design-preview/courtyard.webp');background-position:center 14%}
+.dp-profile-hero .shaped-avatar{width:124px;height:124px}.dp-custom-hero .shaped-avatar{width:105px;height:105px}
+.dp-showcase{padding:7px 0;border-bottom:4px solid #9675458c;background:radial-gradient(ellipse at 50% 50%,#cfbd7024,transparent 64%),linear-gradient(180deg,#071b2000,#132c2b8a)}
+.dp-nav{background:linear-gradient(180deg,#244039f7,#152c2dfb 65%,#102425);border-top:2px solid #a08b647d}
+.dp-primary{background:linear-gradient(180deg,#537a51,#2a593c 18%,#1f4634 65%,#17352c);border-color:#d6b46f;box-shadow:inset 0 1px #e7d5a187,inset 0 -2px #193129,0 3px 0 #102321,0 4px 8px #0008}
+.dp-setting-group{background:#0d2528df;border-color:#b6ae8060;box-shadow:0 3px 12px #081a204d}
+.dp-cosmetics button{background:#132a2dda;border-color:#ad966232;box-shadow:0 2px 2px #051b20}
+.dp-cosmetics .shaped-avatar{width:65px;height:65px}
+.dp-still .dp-device:after{animation:none!important}
+@media(max-width:360px){.dp-podium-player .shaped-avatar{width:72px;height:72px}.dp-podium-player.dp-place-1 .shaped-avatar{width:88px;height:88px}}
