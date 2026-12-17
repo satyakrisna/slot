@@ -14,7 +14,8 @@ async function identity(req:NextRequest,sql:ReturnType<typeof database>){
  const raw=req.cookies.get(COOKIE)?.value;
  const guestHash=raw&&/^[a-f0-9]{64}$/i.test(raw)?hash(raw):null;
  if(authConfigured()){
-  const {data:session,error}=await getAuth().getSession();
+  const authResult=await getAuth().getSession().catch(()=>null);
+  const session=authResult?.data; const error=authResult?.error;
   if(session?.user){const [p]=await sql`SELECT * FROM fortune_claim(${session.user.id},${guestHash},${cleanName(session.user.name)})`;return {p,token:null,registered:true,clear:true};}
   // Auth errors should not prevent users from playing as a guest.
   if(error)console.warn('Managed auth session could not be read');
