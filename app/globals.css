@@ -30,3 +30,6 @@ footer{font-size:9px;text-align:center;color:#a9a6aa;padding:8px 0 0}footer butt
 @media (max-height:760px) and (max-width:520px){.game{padding-top:calc(11px + env(safe-area-inset-top));padding-inline:12px}.brand{padding:7px 0 11px}.brand h1{font-size:33px}.scene{padding-top:15px}.machine{width:min(100%,324px);padding:11px}.mascot{width:126px;height:145px;left:-11px}.action-zone{min-height:100px}.spin-button{min-height:75px;width:150px}.spin-button span{font-size:25px}.round-bar{margin:3px 0}.nyros-line{margin-top:8px}.bottom-nav{padding:5px}}
 @media (max-width:360px){.machine{width:100%;padding:10px}.mascot{width:112px;height:135px;left:-14px}.brand h1{font-size:30px}.round-bar{gap:6px}.points strong{font-size:20px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* Mascot sits beside the control instead of covering scoring symbols. */
+.action-zone .mascot{width:105px;height:112px;left:5px;bottom:0;opacity:1}.action-zone .spin-button{z-index:3}.nyros-line{padding-left:0;max-width:100%}@media(max-width:380px){.action-zone .mascot{width:78px;height:90px;left:0}}
