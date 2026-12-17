@@ -146,7 +146,7 @@ export class RealmAudio {
     }
     // Device speech remains a fallback for missing files or unsupported Web Audio.
     if(typeof window.SpeechSynthesisUtterance==='function'&&window.speechSynthesis){
-      try{const line=new SpeechSynthesisUtterance(cue.text);line.lang=cue.lang;line.rate=.96;line.pitch=cue.key==='rampage'||cue.key==='ultra'||cue.key==='empty'||cue.key==='refill'?.65:cue.key.startsWith('nyros')?.84:1.08;line.volume=this.volume*cue.power;line.onend=finish;line.onerror=finish;window.speechSynthesis.speak(line);this.voiceTimer=setTimeout(()=>{window.speechSynthesis.cancel();finish()},6500);return}catch{}
+      try{const line=new window.SpeechSynthesisUtterance(cue.text);line.lang=cue.lang;line.rate=.96;line.pitch=cue.key==='rampage'||cue.key==='ultra'||cue.key==='empty'||cue.key==='refill'?.65:cue.key.startsWith('nyros')?.84:1.08;line.volume=this.volume*cue.power;line.onend=finish;line.onerror=finish;window.speechSynthesis.speak(line);this.voiceTimer=setTimeout(()=>{window.speechSynthesis.cancel();finish()},6500);return}catch{}
     }
     finish();
   }
@@ -202,7 +202,7 @@ export class RealmAudio {
       this.note(523,.22,.12,.025,'triangle');this.note(659,.29,.12,.10,'triangle');this.note(784,.37,.10,.18,'sine');
     }else this.note(220,.13,.05,0,'sine',false,164);
     if(combo>=2&&match!=='none')this.announce(combo>=3?'combo3':'combo2',combo>=3?'VHOM! Combo kali tiga!':'Zhang! Double combo!','id-ID',.60);
-    for(const award of awards){this.announce('award-'+award.id,award.name+'! Achievement unlocked!','id-ID',.67);this.note(1046,.35,.045,.12,'sine');}
+    for(const award of awards){this.announce('achievement-'+award.id,award.name+'! Achievement unlocked!','id-ID',.67);this.note(1046,.35,.045,.12,'sine');}
     if(complete){[293.66,440,587.33].forEach((f,i)=>this.note(f,.45,.05,.95+i*.12,'sine'))}
   }
   private ambientPhrase(){

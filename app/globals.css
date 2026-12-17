@@ -274,3 +274,58 @@ body{background:#26132f}
 .blessing-option.chosen{border:2px solid #ffe58c;background:linear-gradient(155deg,#865838,#4d2b55);box-shadow:0 0 12px #ffce5c50}
 .blessing-option:disabled{opacity:.45}
 .blessing-received{color:#ffe37a!important;font-size:16px!important;font-weight:900}
+/* Realm progression and collectible silhouettes */
+.journey-goal .realm-progress-label{font-size:9px;letter-spacing:.45px;font-weight:800;color:#f2ca8d;margin-top:1px;text-transform:uppercase}.journey-goal .realm-progress-label:last-child{text-align:right}
+.shaped-avatar{border:0!important;border-radius:0!important;overflow:visible!important;background:transparent!important;box-shadow:none!important;isolation:isolate;--frame-shape:circle(49%);--frame-metal:linear-gradient(140deg,#fff0c1,#8b603b 50%,#d9b879);--core-size:84%;filter:drop-shadow(0 2px 3px #190e2cba)}
+.shaped-avatar::before{content:"";position:absolute;inset:0;z-index:-1;clip-path:var(--frame-shape);background:var(--frame-metal);filter:drop-shadow(0 0 4px #ffe7b6)}
+.shaped-avatar .avatar-core{width:var(--core-size);height:var(--core-size);position:relative;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:radial-gradient(circle,#785274,#26192e);border:1.5px solid #fff0bf88}
+.shaped-avatar .avatar-core>img{width:100%;height:100%;object-fit:cover}
+.shaped-avatar .frame-jewel{position:absolute;bottom:0;left:50%;transform:translateX(-50%);font-size:.92em;color:#fff7b1;line-height:1;text-shadow:0 1px 2px #382041;pointer-events:none}
+.shaped-avatar.avatar-small .frame-jewel{font-size:8px}.frame-classic .frame-jewel{display:none}
+.shaped-avatar.frame-ember{--frame-shape:polygon(50% 0,64% 17%,82% 6%,88% 26%,100% 50%,89% 75%,64% 91%,50% 100%,34% 92%,9% 72%,0 50%,11% 25%,20% 8%,36% 18%);--frame-metal:linear-gradient(135deg,#fff7af,#fb9044,#9e3046);--core-size:73%}
+.shaped-avatar.frame-gold{--frame-shape:polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%);--frame-metal:linear-gradient(150deg,#fff2c4,#b07625,#fce47a);--core-size:78%}
+.shaped-avatar.frame-thunder{--frame-shape:polygon(49% 0,85% 5%,72% 22%,100% 29%,89% 50%,100% 69%,73% 75%,85% 97%,50% 89%,15% 97%,27% 75%,0 69%,11% 50%,0 29%,28% 22%,15% 5%);--frame-metal:linear-gradient(120deg,#d3fdff,#788be4,#efffff);--core-size:70%}
+.shaped-avatar.frame-celestial{--frame-shape:polygon(50% 0,62% 19%,80% 5%,84% 28%,100% 32%,87% 50%,100% 68%,84% 72%,80% 95%,62% 81%,50% 100%,38% 81%,20% 95%,16% 72%,0 68%,13% 50%,0 32%,16% 28%,20% 5%,38% 19%);--frame-metal:conic-gradient(#fff9cb,#ffbe46,#fff0b0,#8052bc,#fff9cb);--core-size:66%}
+.shaped-avatar.frame-mythic{--frame-shape:polygon(50% 0,72% 14%,95% 16%,100% 49%,83% 79%,50% 100%,17% 79%,0 49%,5% 16%,28% 14%);--frame-metal:linear-gradient(145deg,#f7cbff,#6531b5,#fce1ff);--core-size:73%}
+.shaped-avatar.frame-legend{--frame-shape:polygon(50% 4%,65% 15%,100% 0,89% 33%,100% 50%,84% 63%,90% 85%,50% 100%,10% 85%,16% 63%,0 50%,11% 33%,0 0,35% 15%);--frame-metal:linear-gradient(135deg,#c7fff5,#258fa0,#e7f6ff);--core-size:68%}
+.shaped-avatar.frame-billionaire{--frame-shape:polygon(50% 0,62% 18%,82% 5%,95% 30%,100% 57%,87% 82%,67% 89%,50% 100%,33% 89%,13% 82%,0 57%,5% 30%,18% 5%,38% 18%);--frame-metal:conic-gradient(#fff3a2,#b1791c,#fef9c3,#b894fc,#fff3a2);--core-size:67%;filter:drop-shadow(0 0 5px #ffce53)}
+.shaped-avatar.frame-jade{--frame-shape:polygon(50% 0,90% 20%,100% 55%,75% 100%,25% 100%,0 55%,10% 20%);--frame-metal:linear-gradient(140deg,#d6ffc8,#2a9d68,#ffeaaf);--core-size:75%}
+.shaped-avatar.frame-tide{--frame-shape:polygon(50% 5%,65% 0,76% 12%,92% 13%,94% 29%,100% 50%,94% 71%,92% 87%,76% 88%,65% 100%,50% 95%,35% 100%,24% 88%,8% 87%,6% 71%,0 50%,6% 29%,8% 13%,24% 12%,35% 0);--frame-metal:linear-gradient(140deg,#c8ffff,#1388b0,#85f4fa);--core-size:78%}
+.shaped-avatar.frame-emberlord{--frame-shape:polygon(50% 0,62% 24%,85% 0,85% 30%,100% 25%,92% 56%,100% 80%,66% 91%,50% 100%,34% 91%,0 80%,8% 56%,0 25%,15% 30%,15% 0,38% 24%);--frame-metal:linear-gradient(#ffe082,#ff492d,#80172e);--core-size:65%}
+.shaped-avatar.frame-sakura{--frame-shape:polygon(50% 7%,68% 0,78% 17%,96% 24%,94% 46%,100% 65%,78% 73%,69% 95%,50% 88%,31% 95%,22% 73%,0 65%,6% 46%,4% 24%,22% 17%,32% 0);--frame-metal:linear-gradient(140deg,#fff0ec,#de66a0,#ffced5);--core-size:70%}
+.shaped-avatar.frame-lunar{--frame-shape:polygon(50% 0,70% 4%,88% 16%,100% 48%,89% 82%,68% 98%,32% 98%,11% 82%,0 48%,12% 16%,30% 4%);--frame-metal:linear-gradient(135deg,#ecf4ff,#576fba,#dce8ff);--core-size:72%}
+.shaped-avatar.frame-nebula{--frame-shape:polygon(50% 0,64% 26%,91% 9%,87% 37%,100% 50%,87% 63%,91% 91%,64% 74%,50% 100%,36% 74%,9% 91%,13% 63%,0 50%,13% 37%,9% 9%,36% 26%);--frame-metal:conic-gradient(#f3b9ff,#4747ce,#9d7cce,#ff9cf0,#f3b9ff);--core-size:67%;background:transparent}
+.shaped-avatar.frame-solar{--frame-shape:polygon(50% 0,60% 17%,70% 3%,75% 22%,92% 12%,86% 36%,100% 50%,86% 64%,92% 88%,75% 78%,70% 97%,60% 83%,50% 100%,40% 83%,30% 97%,25% 78%,8% 88%,14% 64%,0 50%,14% 36%,8% 12%,25% 22%,30% 3%,40% 17%);--frame-metal:conic-gradient(#fff5a8,#ff9f22,#ffed9f,#b45b24,#fff5a8);--core-size:66%}
+.shaped-avatar.frame-crystal-knight{--frame-shape:polygon(50% 0,84% 13%,100% 50%,84% 87%,50% 100%,16% 87%,0 50%,16% 13%);--frame-metal:linear-gradient(125deg,#dcffff,#46b9f7,#5768df,#ebfeff);--core-size:70%}
+.shaped-avatar.frame-obsidian{--frame-shape:polygon(50% 0,70% 17%,100% 2%,94% 31%,100% 59%,87% 87%,66% 91%,50% 100%,34% 91%,13% 87%,0 59%,6% 31%,0 2%,30% 17%);--frame-metal:linear-gradient(140deg,#f5c76c,#211c3f,#7356a8,#ffd988);--core-size:68%}
+.realm-portrait{width:100%;height:100%;position:relative;display:grid;place-items:center}.realm-portrait img{width:100%!important;height:100%!important;object-fit:contain!important;filter:drop-shadow(0 0 4px #ffda8c66)}.realm-portrait i{position:absolute;right:7%;bottom:5%;font-size:12px;line-height:1;color:#fff3c5;text-shadow:0 2px 3px #180f31;font-style:normal}.avatar-small .realm-portrait i{font-size:8px}
+.cosmetic-tabs{margin:12px 0}.profile-badge-grid{margin-top:8px}
+
+.profile-bg-jade{background:linear-gradient(160deg,#1f153655,#2013318f),url('/art/profile-jade.webp') center/cover}
+.profile-bg-tide{background:linear-gradient(160deg,#1f153655,#2013318f),url('/art/profile-tide.webp') center/cover}
+.profile-bg-emberlord{background:linear-gradient(160deg,#1f153655,#2013318f),url('/art/profile-emberlord.webp') center/cover}
+.profile-bg-sakura{background:linear-gradient(160deg,#1f153655,#2013318f),url('/art/profile-sakura.webp') center/cover}
+.profile-bg-lunar{background:linear-gradient(160deg,#1f153655,#2013318f),url('/art/profile-lunar.webp') center/cover}
+.profile-bg-nebula{background:linear-gradient(160deg,#1f153655,#2013318f),url('/art/profile-nebula.webp') center/cover}
+.profile-bg-solar{background:linear-gradient(160deg,#1f153655,#2013318f),url('/art/profile-solar.webp') center/cover}
+.profile-bg-crystal-knight{background:linear-gradient(160deg,#1f153655,#2013318f),url('/art/profile-crystal-knight.webp') center/cover}
+.profile-bg-obsidian{background:linear-gradient(160deg,#1f153655,#2013318f),url('/art/profile-obsidian.webp') center/cover}
+.rank-board .player-rank-row{background-size:cover;background-position:center;position:relative}.rank-board .player-rank-row .rank-player strong,.rank-board .player-rank-row>strong{text-shadow:0 1px 4px #180b2d,0 1px 4px #180b2d}.rank-board .player-rank-row.rank-landscape{isolation:isolate}.rank-board .player-rank-row.rank-landscape:before{content:"";position:absolute;inset:0;background:rgba(28,15,44,.45);z-index:-1;border-radius:inherit;pointer-events:none}.rank-board .player-rank-row.is-me{outline:1px solid #f5c15e;outline-offset:-1px}
+
+.rank-board .player-rank-row.profile-bg-festival{background:linear-gradient(160deg,#4b214eb3,#8d375fbf),url('/art/festival.webp') center 48%/cover}
+.rank-board .player-rank-row.profile-bg-twilight{background:linear-gradient(160deg,#162b488c,#33244dcc),url('/art/realm.webp') center/cover}
+.rank-board .player-rank-row.profile-bg-royal{background:radial-gradient(ellipse at 50% 0%,#f6bf655c,transparent 70%),linear-gradient(135deg,#482b2d,#6c243c 57%,#2a173c)}
+.rank-board .player-rank-row.profile-bg-storm{background:radial-gradient(ellipse at 53% 20%,#8ae9ff85,transparent 55%),linear-gradient(135deg,#182d57,#4d376f 45%,#131f41)}
+.rank-board .player-rank-row.profile-bg-celestial{background:radial-gradient(ellipse at 50% 12%,#fff0a3c4,transparent 55%),conic-gradient(from 235deg,#31265e,#7f3463,#c4607d,#604096,#31265e)}
+.rank-board .player-rank-row.profile-bg-mythic{background:linear-gradient(160deg,#29234b55,#2a1c4c99),url('/art/profile-mythic.webp') center/cover}
+.rank-board .player-rank-row.profile-bg-legend{background:linear-gradient(160deg,#31325c44,#191a3a99),url('/art/profile-legend.webp') center/cover}
+.rank-board .player-rank-row.profile-bg-billionaire{background:linear-gradient(160deg,#3d275b30,#3b214a8f),url('/art/profile-billionaire.webp') center/cover}
+.rank-board .player-rank-row.profile-bg-jade{background:linear-gradient(160deg,#1f153655,#2013318f),url('/art/profile-jade.webp') center/cover}
+.rank-board .player-rank-row.profile-bg-tide{background:linear-gradient(160deg,#1f153655,#2013318f),url('/art/profile-tide.webp') center/cover}
+.rank-board .player-rank-row.profile-bg-emberlord{background:linear-gradient(160deg,#1f153655,#2013318f),url('/art/profile-emberlord.webp') center/cover}
+.rank-board .player-rank-row.profile-bg-sakura{background:linear-gradient(160deg,#1f153655,#2013318f),url('/art/profile-sakura.webp') center/cover}
+.rank-board .player-rank-row.profile-bg-lunar{background:linear-gradient(160deg,#1f153655,#2013318f),url('/art/profile-lunar.webp') center/cover}
+.rank-board .player-rank-row.profile-bg-nebula{background:linear-gradient(160deg,#1f153655,#2013318f),url('/art/profile-nebula.webp') center/cover}
+.rank-board .player-rank-row.profile-bg-solar{background:linear-gradient(160deg,#1f153655,#2013318f),url('/art/profile-solar.webp') center/cover}
+.rank-board .player-rank-row.profile-bg-crystal-knight{background:linear-gradient(160deg,#1f153655,#2013318f),url('/art/profile-crystal-knight.webp') center/cover}
+.rank-board .player-rank-row.profile-bg-obsidian{background:linear-gradient(160deg,#1f153655,#2013318f),url('/art/profile-obsidian.webp') center/cover}

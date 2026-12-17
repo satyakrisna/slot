@@ -38,3 +38,22 @@ test('virtual stake returns principal separately; combo only affects the free ba
  assert.ok(achievementProgress({points:1_000_000_000,streak:3}).find(a=>a.id==='billion').unlocked);
  assert.ok(achievementProgress({points:0,streak:3}).find(a=>a.id==='streak-3').unlocked);
 });
+
+test('realm progress is monotonic and keeps the wager paytable separate',async()=>{
+ const {REALMS,realmAt,REALM_COSMETICS}=await import('../lib/realm.mjs');
+ const {settleWager,ACHIEVEMENTS}=await import('../lib/rules.mjs');
+ assert.equal(ACHIEVEMENTS.length,46);
+ assert.equal(new Set(ACHIEVEMENTS.map(x=>x.id)).size,46);
+ for(let i=0;i<REALMS.length;i++){
+  const r=REALMS[i];
+  assert.equal(realmAt(r.points).multiplier,r.multiplier);
+  if(i){assert.equal(realmAt(r.points-1).multiplier,REALMS[i-1].multiplier);}
+  assert.equal(realmAt(r.points).spinCost,300*r.multiplier);
+  assert.equal(realmAt(r.points).dailyPoints,1000*r.multiplier);
+ }
+ for(const c of REALM_COSMETICS)assert.ok(ACHIEVEMENTS.some(a=>a.id===c.award));
+ const a=settleWager(1000,1000,3,250000);
+ assert.equal(a.free_points,750000000);
+ assert.equal(a.wager_profit,39000);
+ assert.equal(a.points,750039000);
+});
