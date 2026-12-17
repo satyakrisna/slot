@@ -88,11 +88,11 @@ export default function Home(){
      </div>
      <div className="result" aria-live="polite">{busy?'The oracle awakens…':completed?int(game?.round.score||0)+' POINTS THIS ROUND':loading?'Entering the realm…':game?.last?(game.last.points>0?'✦  +'+int(game.last.points)+' POINTS':'No match'):'Discover your first artifact'}</div>
     </div>
-    <div className={'mascot '+(reveal&&matched?'perked':'')+(busy?'watching':'')} role="img" aria-label="Nyros, the charcoal cat guardian"/>
     <div className="nyros-line">{busy?'“Let us see…”':completed?'“Well played, wanderer.”':game?.last?.match==='triple'?'“A new discovery.”':game?.last?.match==='none'?'“Hmm. Next time.”':'“Go on, wanderer.”'}</div>
    </div>
    <div className="round-bar"><span className="round-label">TURNS</span><div className="segments">{Array.from({length:TURNS},(_,i)=><i key={i} className={i<(game?.round.turns||0)?'used':''}/>)}</div><span className="round-count">{game?.round.turns||0}/{TURNS}</span></div>
    <div className="action-zone">
+    <div className={'mascot '+(reveal&&matched?'perked':'')+(busy?'watching':'')} role="img" aria-label="Nyros, the charcoal cat guardian"/>
     {loading?<div className="status" role="status">Opening the realm…</div>:null}
     {error&&!sheet?<div role="alert" className="status error">{error} <button className="small-link" onClick={load}>Retry</button></div>:null}
     <button className={'spin-button '+(busy?'locked':'')} disabled={busy||loading||!game} onClick={spin}><span>{busy?'…':completed?'NEW ROUND':'SPIN'}</span><small>{completed?'Play a fresh round':'FREE TURN'}</small></button>
