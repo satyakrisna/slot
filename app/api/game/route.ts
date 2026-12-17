@@ -3,6 +3,7 @@ import {randomBytes,createHash,randomInt} from 'node:crypto';
 import {NextRequest,NextResponse} from 'next/server';
 import {authConfigured,getAuth} from '@/lib/auth';
 import {SYMBOLS,achievementProgress} from '@/lib/rules.mjs';
+import {validateProfilePhoto} from '@/lib/profile-photo.mjs';
 export const runtime='nodejs';
 const COOKIE='fortune_guest';
 const idRegex=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -36,35 +37,84 @@ async function createRound(sql:ReturnType<typeof database>,p:Row){
  await sql`INSERT INTO fortune_rounds(player_id,room_id) VALUES(${p.id},${p.room_id}) ON CONFLICT(player_id) WHERE completed_at IS NULL DO NOTHING`;
  return latest(sql,p.id);
 }
+function normalizeSpin(s:Row|null|undefined){return s?{...s,base_points:s.base_points??s.points,combo_streak:s.combo_streak??0,combo_multiplier:s.combo_multiplier??1,spin_reward:s.spin_reward??0,achievement_reward:s.achievement_reward??0,unlocked_achievements:s.unlocked_achievements??[],charm_used:!!s.charm_used,charm_rerolled:!!s.charm_rerolled}:null;}
+async function getProfile(sql:ReturnType<typeof database>,playerId:string,own=false){
+ const [row]=await sql`SELECT fortune_profile_snapshot(${playerId}::uuid,${own}) AS profile`;
+ if(!row?.profile)return null;
+ const {stats,unlocks,...fields}=row.profile;
+ return {...fields,achievements:achievementProgress(stats).map(a=>{
+  const unlockedAt=unlocks[a.id]??null;
+  return {...a,unlocked:unlockedAt!==null,unlockedAt};
+ })};
+}
+function validProfile(body:Row){
+ return typeof body.name==='string'&&body.name.length<=24&&body.name.trim().length>0
+  &&typeof body.publicName==='boolean'&&typeof body.publicPhoto==='boolean'
+  &&['nyros','god-sty','moon','feather','orb','relic','crystal','seal','photo'].includes(body.avatar)
+  &&['classic','ember','gold','thunder','celestial'].includes(body.frame)
+  &&['festival','twilight','royal','storm','celestial'].includes(body.background)
+  &&(body.photo===null||validateProfilePhoto(body.photo))
+  &&(body.photo!==null||(!body.publicPhoto&&body.avatar!=='photo'))
+  &&Array.isArray(body.featured)&&body.featured.length<=3&&body.featured.every((id:unknown)=>typeof id==='string'&&id.length<=32)
+  &&new Set(body.featured).size===body.featured.length;
+}
 async function state(sql:ReturnType<typeof database>,p:Row,registered:boolean){
  let round=await latest(sql,p.id);if(!round)round=await createRound(sql,p);
- const [last]=round?await sql`SELECT grid,points,match,turn,bonus_awarded FROM fortune_spins WHERE round_id=${round.id} ORDER BY turn DESC LIMIT 1`:[];
- const [summary]=await sql`SELECT COALESCE(SUM(score),0)::integer AS points,COALESCE(MAX(score) FILTER(WHERE completed_at IS NOT NULL AND turns=10+bonus_turns),0)::integer AS best,COUNT(*) FILTER(WHERE completed_at IS NOT NULL AND turns=10+bonus_turns)::integer AS rounds FROM fortune_rounds WHERE player_id=${p.id}`;
+ const [rawLast]=round?await sql`SELECT grid,points,match,turn,bonus_awarded,base_points,combo_streak,combo_multiplier,spin_reward,achievement_reward,unlocked_achievements,charm_used,charm_rerolled FROM fortune_spins WHERE round_id=${round.id} ORDER BY turn DESC LIMIT 1`:[];
+ const profile=await getProfile(sql,p.id,true);
+ if(!profile)throw new Error('Own profile unavailable');
+ const summary=profile;
  const artifacts=await sql`SELECT symbol FROM fortune_artifacts WHERE player_id=${p.id}`;
- const [stats]=await sql`SELECT COUNT(*) FILTER(WHERE s.match='triple')::integer AS triples,COUNT(*) FILTER(WHERE s.match='triple' AND s.points IN (500,750))::integer AS ultras,COUNT(*) FILTER(WHERE s.match='triple' AND s.points=1000)::integer AS jackpots,COALESCE(SUM(s.bonus_awarded),0)::integer AS bonuses FROM fortune_spins s JOIN fortune_rounds r ON r.id=s.round_id WHERE r.player_id=${p.id}`;
- const [prefs]=await sql`SELECT next_spin_at,public_name FROM fortune_players WHERE id=${p.id}`;
- const leaderboard=await sql`WITH totals AS (SELECT p.id,CASE WHEN p.public_name THEN p.name ELSE 'Festival player '||upper(substr(p.id::text,1,6)) END AS name,COALESCE(SUM(r.score),0)::integer AS score,COALESCE(MAX(r.score) FILTER(WHERE r.completed_at IS NOT NULL AND r.turns=10+r.bonus_turns),0)::integer AS best FROM fortune_players p JOIN fortune_rounds r ON r.player_id=p.id WHERE p.auth_subject IS NOT NULL OR p.guest_expires>now() GROUP BY p.id HAVING SUM(r.score)>0), ranked AS (SELECT *,DENSE_RANK() OVER (ORDER BY score DESC)::integer AS rank FROM totals) SELECT * FROM ranked WHERE rank<=40 OR id=${p.id} ORDER BY rank,id LIMIT 100`;
- return {player:{name:p.name,registered,points:summary.points,best:summary.best,rounds:summary.rounds,publicName:!!prefs.public_name},round,last:last||null,artifacts:artifacts.map(x=>x.symbol),achievements:achievementProgress({...stats,points:summary.points,rounds:summary.rounds,artifacts:artifacts.length}),leaderboard:leaderboard.map(x=>({name:x.name,score:x.score,best:x.best,rank:x.rank,isMe:x.id===p.id})),nextSpinAt:prefs.next_spin_at||null,serverNow:Date.now(),authAvailable:authConfigured()};
+ const [prefs]=await sql`SELECT * FROM fortune_refresh_bank(${p.id}::uuid)`;
+ const serverNow=Date.now();
+ const nextRefillAt=prefs.spin_balance<12&&prefs.spin_refill_anchor?new Date(new Date(prefs.spin_refill_anchor).getTime()+180_000).toISOString():null;
+ const refillDate=prefs.free_refill_claimed_at?new Date(prefs.free_refill_claimed_at).getTime()+86_400_000:0;
+ const freeRefillAt=refillDate>serverNow?new Date(refillDate).toISOString():null;
+ const leaderboard=await sql`WITH totals AS (SELECT p.id,CASE WHEN p.public_name THEN p.name ELSE 'Festival player '||upper(substr(p.id::text,1,6)) END AS name,CASE WHEN p.profile_avatar='photo' AND NOT p.public_photo THEN 'nyros' ELSE p.profile_avatar END AS avatar,p.profile_frame AS frame,p.profile_background AS background,(SELECT COUNT(*)::integer FROM fortune_achievement_grants g WHERE g.player_id=p.id) AS achievement_count,COALESCE(SUM(r.score),0)::integer AS score,COALESCE(MAX(r.score) FILTER(WHERE r.completed_at IS NOT NULL AND r.turns=10+r.bonus_turns),0)::integer AS best FROM fortune_players p JOIN fortune_rounds r ON r.player_id=p.id WHERE p.auth_subject IS NOT NULL OR p.guest_expires>now() GROUP BY p.id HAVING SUM(r.score)>0), ranked AS (SELECT *,DENSE_RANK() OVER (ORDER BY score DESC)::integer AS rank FROM totals) SELECT * FROM ranked WHERE rank<=40 OR id=${p.id} ORDER BY rank,id LIMIT 100`;
+ return {player:{name:p.name,registered,points:summary.points,best:summary.best,rounds:summary.rounds,publicName:!!prefs.public_name},round,last:normalizeSpin(rawLast),artifacts:artifacts.map(x=>x.symbol),profile,achievements:profile.achievements,leaderboard:leaderboard.map(x=>({id:x.id,name:x.name,score:x.score,best:x.best,rank:x.rank,isMe:x.id===p.id,avatar:x.avatar,frame:x.frame,background:x.background,achievementCount:x.achievement_count})),bank:{balance:prefs.spin_balance,capacity:12,rewardCap:24,refillIntervalMs:180_000,nextRefillAt,freeRefillAvailable:prefs.spin_balance===0&&freeRefillAt===null,freeRefillAt,freeRefillAmount:12},combo:{streak:prefs.combo_streak,multiplier:Math.max(1,Math.min(3,prefs.combo_streak))},wallet:{earnedPoints:summary.points,availablePoints:Math.max(0,summary.points-prefs.spent_points),spentPoints:prefs.spent_points},shop:{spinPack:{cost:100,amount:3},luckyCharm:{cost:150,active:!!prefs.lucky_charm}},nextSpinAt:null,serverNow,authAvailable:authConfigured()};
 }
 export async function POST(req:NextRequest){
  try{
   const origin=req.headers.get('origin');if(origin&&origin!==req.nextUrl.origin)return NextResponse.json({error:'Invalid origin'},{status:403});
-  const body=await req.json();
+  if(Number(req.headers.get('content-length')??0)>120_000)return NextResponse.json({error:'Request too large'},{status:413});
+  const raw=await req.text();
+  if(raw.length>120_000)return NextResponse.json({error:'Request too large'},{status:413});
+  let body:Row;
+  try{body=JSON.parse(raw)}catch{return NextResponse.json({error:'Invalid JSON'},{status:400});}
   if(!body||typeof body.action!=='string')return NextResponse.json({error:'Invalid request'},{status:400});
   const sql=database();
+  if(body.action==='profileDetail'){
+   if(typeof body.playerId!=='string'||!idRegex.test(body.playerId))return NextResponse.json({error:'Invalid player'},{status:400});
+   const profileDetail=await getProfile(sql,body.playerId,false);
+   if(!profileDetail)return NextResponse.json({error:'Player not found'},{status:404});
+   return NextResponse.json({profileDetail},{headers:{'Cache-Control':'no-store'}});
+  }
   const ident=await identity(req,sql);let p=ident.p;
   const action=body.action;let reveal=null;
   if(action==='spin'){
-   if(!idRegex.test(String(body.roundId))||!idRegex.test(String(body.requestId)))return NextResponse.json({error:'Invalid round or request'},{status:400});
+   if(!idRegex.test(String(body.requestId)))return NextResponse.json({error:'Invalid spin request'},{status:400});
+   // Each grid is independently server-generated, including the potential charm reroll.
    const grid=Array.from({length:9},()=>SYMBOLS[randomInt(SYMBOLS.length)].id);
-   try{[reveal]=await sql`SELECT * FROM fortune_spin_v2(${p.id}::uuid,${body.roundId}::uuid,${body.requestId}::uuid,${grid}::text[])`;}
-   catch(e){if(e instanceof Error&&e.message.includes('Spin cooldown'))return NextResponse.json({error:'Please wait for the next free turn.'},{status:429});console.warn('Spin rejected');return NextResponse.json({error:'Round has changed. Refresh to resume.'},{status:409});}
+   const retry=Array.from({length:9},()=>SYMBOLS[randomInt(SYMBOLS.length)].id);
+   try{[reveal]=await sql`SELECT * FROM fortune_spin_v3(${p.id}::uuid,${body.requestId}::uuid,${grid}::text[],${retry}::text[])`;}
+   catch(e){const msg=e instanceof Error?e.message:'';if(msg.includes('No spins available'))return NextResponse.json({error:'No spins available. Wait for a free refill.'},{status:409});if(msg.includes('Round complete'))return NextResponse.json({error:'Round has changed. Refresh to resume.'},{status:409});throw e;}
+  }else if(action==='claimFreeRefill'){
+   try{[p]=await sql`SELECT * FROM fortune_claim_free_refill(${p.id}::uuid)`;}
+   catch(e){const msg=e instanceof Error?e.message:'';if(msg.includes('Free refill is only available when empty'))return NextResponse.json({error:'The free daily refill is only available when your spin bank is empty.'},{status:409});if(msg.includes('Free refill already claimed'))return NextResponse.json({error:'Your free daily refill has already been claimed.'},{status:409});throw e;}
+  }else if(action==='purchase'){
+   if(!['spins','luckyCharm'].includes(body.item)||!idRegex.test(String(body.requestId)))return NextResponse.json({error:'Invalid shop request'},{status:400});
+   try{[p]=await sql`SELECT * FROM fortune_purchase_v3(${p.id}::uuid,${body.requestId}::uuid,${body.item}::text)`;}
+   catch(e){const msg=e instanceof Error?e.message:'';for(const known of ['Not enough festival points','Not enough space in spin bank','Lucky Charm already active','Purchase request already used'])if(msg.includes(known))return NextResponse.json({error:known+'.'},{status:409});throw e;}
+  }else if(action==='saveProfile'){
+   if(!validProfile(body))return NextResponse.json({error:'Invalid profile or photo. Use a square PNG, JPEG or WebP up to 256px and 80KB.'},{status:400});
+   try{[p]=await sql`SELECT * FROM fortune_save_profile(${p.id}::uuid,${cleanName(body.name)},${body.publicName},${body.avatar},${body.photo},${body.publicPhoto},${body.frame},${body.background},${body.featured}::text[])`;}
+   catch(e){const msg=e instanceof Error?e.message:'';for(const known of ['Cosmetic not unlocked','Achievement not unlocked','Invalid avatar','Photo required','Invalid photo'])if(msg.includes(known))return NextResponse.json({error:known+'.'},{status:409});throw e;}
   }else if(action==='newRound'){await createRound(sql,p);}
   else if(action==='rename'){[p]=await sql`UPDATE fortune_players SET name=${cleanName(body.name)} WHERE id=${p.id} RETURNING *`;}
   else if(action==='publicName'){[p]=await sql`UPDATE fortune_players SET public_name=${body.enabled===true} WHERE id=${p.id} RETURNING *`;}
   else if(action!=='load')return NextResponse.json({error:'Unknown action'},{status:400});
   const data=await state(sql,p,ident.registered);
-  const res=NextResponse.json({...data,reveal},{headers:{'Cache-Control':'no-store'}});
+  const res=NextResponse.json({...data,reveal:normalizeSpin(reveal)},{headers:{'Cache-Control':'no-store'}});
   if(ident.token)res.cookies.set(COOKIE,ident.token,{httpOnly:true,secure:process.env.NODE_ENV==='production',sameSite:'lax',maxAge:60*60*24*30,path:'/'});
   if(ident.clear)res.cookies.delete(COOKIE);
   return res;

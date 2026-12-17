@@ -8,13 +8,13 @@ export class RealmAudio {
   private paused = false;
   private music = false;
   private ambientTimer: ReturnType<typeof setInterval> | null = null;
-  private spinTimer: ReturnType<typeof setInterval> | null = null;
+  private spinTimer: ReturnType<typeof setTimeout> | null = null;
   private ambientIndex = 0;
-  private volume = .82;
+  private volume = 1;
   private announcer = true;
   private nodes = new Set<AudioScheduledSourceNode>();
 
-  setVolume(value:number){this.volume=Math.max(0,Math.min(.92,value));if(this.ctx&&this.master)this.master.gain.setTargetAtTime(this.enabled?this.volume:0,this.ctx.currentTime,.025);}
+  setVolume(value:number){this.volume=Math.max(0,Math.min(1,value));if(this.ctx&&this.master)this.master.gain.setTargetAtTime(this.enabled?this.volume:0,this.ctx.currentTime,.025);}
   setAnnouncer(enabled:boolean){this.announcer=enabled;if(!enabled&&typeof window!=='undefined')window.speechSynthesis?.cancel();}
   configure(enabled: boolean, music: boolean) {
     this.enabled = enabled;
@@ -85,16 +85,24 @@ export class RealmAudio {
       source.connect(filter);filter.connect(gain);gain.connect(bus);source.start(at);source.stop(at+duration+.02);this.nodes.add(source);source.onended=()=>{this.nodes.delete(source);source.disconnect();filter.disconnect();gain.disconnect()};
     }catch{}
   }
-  private announce(text:string){if(!this.announcer||!this.enabled||this.paused||document.hidden||typeof window.SpeechSynthesisUtterance!=='function')return;try{window.speechSynthesis.cancel();const line=new SpeechSynthesisUtterance(text);line.lang='en-US';line.rate=.86;line.pitch=.67;line.volume=Math.min(.9,this.volume);window.speechSynthesis.speak(line)}catch{}}
+  private announce(text:string){if(!this.announcer||!this.enabled||this.paused||document.hidden||typeof window.SpeechSynthesisUtterance!=='function')return;try{window.speechSynthesis.cancel();const line=new SpeechSynthesisUtterance(text);line.lang='en-US';line.rate=.86;line.pitch=.67;line.volume=this.volume;window.speechSynthesis.speak(line)}catch{}}
   click() { this.note(660, .055, .095, 0, 'triangle', false, 420); }
   startSpin() {
     this.stopSpin();
     this.note(145,.24,.23,0,'triangle',false,68);this.noise(.18,.13,0,260,1700);
     this.note(330,.15,.08,.035,'triangle',false,620);
-    if(!this.enabled)return;let ticks=0;
-    this.spinTimer=setInterval(()=>{if(++ticks>19){this.stopSpin();return}this.note(ticks%2?220:300,.06,.115,0,'triangle',false,125);this.noise(.065,.055,0,400,2600)},72);
+    this.rollTicks(2300,false);
   }
-  stopSpin(){if(this.spinTimer!==null)clearInterval(this.spinTimer);this.spinTimer=null;}
+  settleSpin(duration=1560){this.stopSpin();this.rollTicks(duration,true);}
+  private rollTicks(duration:number,slow:boolean){
+    if(!this.enabled)return;
+    const start=performance.now();let tick=0;
+    const roll=()=>{const p=Math.min(1,(performance.now()-start)/duration);if(p>=1||!this.enabled||this.paused){this.spinTimer=null;return}
+      this.note(++tick%2?220:300,.07,.115,0,'triangle',false,125);this.noise(.065,.055,0,400,2600);
+      this.spinTimer=setTimeout(roll,slow?45+185*p*p:50);
+    };roll();
+  }
+  stopSpin(){if(this.spinTimer!==null)clearTimeout(this.spinTimer);this.spinTimer=null;}
   reelStop(column:number){
     this.note([230,280,340][column]??340,.17,.24,0,'triangle',false,75);
     this.note(620+column*120,.14,.095,.025,'sine');this.noise(.12,.12,0,180,1200);
@@ -102,7 +110,7 @@ export class RealmAudio {
   result(match:string,complete:boolean,points=0){
     if(match==='triple'){
       const tier=points>=1000?'rampage':points>=500?'ultra':'triple';
-      this.announce(tier==='rampage'?'Rampage! Jackpot!':tier==='ultra'?'Ultra strike!':'Triple thunder!');
+      this.announce(tier==='rampage'?'Rampage! God STY gaming!':tier==='ultra'?'Ultra kill!': 'Triple kill!');
       // Layered original thunder crack, bass drop, bass drum, fanfare and cymbal wash.
       this.noise(tier==='rampage'?1.65:1.04,.34,0,75,8200);
       [72,90,120].forEach((f,i)=>this.note(f,1.05,.23,i*.07,'triangle',false,42));
@@ -112,7 +120,7 @@ export class RealmAudio {
       [261.63,329.63,392,523.25].forEach(f=>this.note(f,.82,.065,.54,'triangle'));
       if(tier==='rampage'){this.noise(.95,.21,.64,190,5400);this.note(100,1.2,.20,.64,'sine',false,35);[523.25,659.25,783.99,1046.5].forEach(f=>this.note(f,1.0,.065,.92,'triangle'))}
     }else if(match==='pair'){
-      this.announce('Double match!');
+      this.announce('Double kill!');
       // Small fanfare only for an actual positive score.
       this.note(130,.23,.18,0,'triangle',false,65);
       this.note(523,.22,.12,.025,'triangle');this.note(659,.29,.12,.10,'triangle');this.note(784,.37,.10,.18,'sine');

@@ -1,21 +1,22 @@
 # NYROS — Fortune Realm
 
-Original free, mobile-first fantasy arcade game. Ten-turn rounds, six equally likely symbols, points-only rewards, guest-first play, artifact collection and private friend rooms. No money, wagers, purchases, or cashout.
+Original free, mobile-first festival arcade game for friends. Guest-first play, six equally likely symbols, lifetime leaderboard, achievements and virtual points. No deposits, wagers, real-money purchases, trading or cashout.
 
 ## Stack
-Next.js 16 App Router, React, TypeScript, CSS animation, Neon PostgreSQL and Managed Better Auth. Original art in public/art. Vercel Node functions in Singapore.
+Next.js 16 App Router, React, TypeScript, CSS and canvas animation, Web Audio, Neon PostgreSQL and managed Better Auth. Vercel Node functions in Singapore. Original game art in public/art; no third-party game assets or clips.
 
 ## Setup
-1. Connect this repository to the existing Fortune Realm Vercel project and its dedicated Neon database.
-2. Confirm DATABASE_URL, NEON_AUTH_BASE_URL, NEON_AUTH_COOKIE_SECRET in the deployment environment. Never commit actual keys.
-3. Apply db/001_initial.sql and db/002_functions.sql to a fresh development branch first, then to the isolated live database before a release.
+1. Connect this repository to its dedicated Vercel project and Neon database.
+2. Configure DATABASE_URL, NEON_AUTH_BASE_URL and NEON_AUTH_COOKIE_SECRET in Vercel. Never commit actual keys.
+3. Apply db/001_initial.sql through db/005_profiles.sql sequentially on an isolated test branch first, then to the intended database before release.
 4. npm ci; npm test; npm run typecheck; npm run build.
 
-The game engine calculates and stores each spin atomically using a server-generated outcome and unique request ID. The client can only request a turn, not choose a result. A guest cookie is random, HttpOnly, and stored hashed. Signed-in users claim their guest progress only after proven session authentication. The current game is an MVP; rate limiting, account recovery, accessibility/performance UAT, and full cross-device testing are required before wider release.
+## Festival edition (v0.3)
+The server draws each spin independently; each request has a unique ID. On the center line, the probabilities are 120/216 no match, 90/216 exactly two and 6/216 triple. Pair = 25 points. The base triple paytable appears in the game. Start with 12 spins; the bank regenerates one every 3 minutes to 12. Bonus rewards may raise the bank to 24. Consecutive matching results increase base-point awards up to 3x. Triple wins and new achievements can earn spins. Points alone buy spin packs or a single-use Lucky Charm with disclosed odds. A free daily refill is available when empty. Spending does not reduce lifetime rank. No cash value.
 
-The center-line probabilities are 120/216 no match, 90/216 exactly two, 6/216 triple. Exact pair = 25 points. Triple rewards as indicated by the Rules panel.
+The server validates earned profile cosmetics and featured achievements. Players select stock avatars or optionally upload a small, bounded raster photo; photos are private by default and names are anonymous in ranking until opted in. Guests can play on a random HttpOnly cookie, stored hashed. Signed-in users claim progress using a verified session. The public profile API never includes auth subjects, credentials or guest token hashes.
 
-All app-specific credentials live in Vercel environment variables. Use the provided .env.example for key names only.
+Original synthesized effects, optional ambient sound, and device-voice announcer use Web Audio; no external audio licenses. Animation preferences and mute/volume choices are retained. The web app manifest supports home-screen installation; gameplay remains online-only. Static assets may be cached, not player data or API responses.
 
-### Festival upgrade (v0.2)
-Apply `db/003_festival.sql` after the first two migrations. The free arcade uses a five-second server-enforced cooldown, ten base turns and at most two bonus turns earned by triple matches. Global rankings expose only anonymous aliases unless a player opts into sharing their in-game display name. Achievements derive from persisted spins and rounds. Original synthesized effects, optional device-voice announcer, and procedural canvas fireworks require no external sound downloads.
+## Release checks
+Unit tests cover all center outcomes, scoring, audio and photo validation. Database integration tests exercise spin-bank behavior on an isolated branch. Cross-device iOS/Android audio, home-screen installation, gallery/camera and accessibility UAT remain necessary before broader distribution. Rate limiting, moderation and account recovery are future hardening considerations.
